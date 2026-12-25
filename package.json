@@ -1,0 +1,54 @@
+{
+  "name": "hometwin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <24.14.1 || >=24.17"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "start": "node --env-file-if-exists=.env server/index.ts",
+    "check": "tsc -p . && biome check .",
+    "format": "biome check --write .",
+    "check:generator": "cd generator && uvx ruff check . && uvx ruff format --check . && biome check . && python3 test_house.py && python3 test_from_app.py",
+    "format:generator": "cd generator && uvx ruff check --fix . && uvx ruff format . && biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "fake-home": "node tests/demoHome.ts",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "home-assistant-js-websocket": "^9.11.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@m3e/react": "^2.16.0",
+    "@m3e/web": "^2.16.0",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "drizzle-kit": "^0.31.11",
+    "hls.js": "^1.7.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
+  }
+}

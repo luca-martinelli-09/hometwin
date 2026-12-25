@@ -1,0 +1,15 @@
+node_modules/
+dist/
+data/
+# the house: its plan, its measures and what draws it
+model/
+generator/
+*.house
+*.casa
+*.db
+.env*
+!.env.example
+# copies of the database taken out of Docker
+copie/
+test-results/
+playwright-report/

@@ -1,0 +1,1 @@
+ALTER TABLE `wall` ADD `removed_at` integer;

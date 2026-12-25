@@ -1,0 +1,1 @@
+ALTER TABLE `ha_link` ADD `ask` text;

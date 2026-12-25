@@ -1,0 +1,444 @@
+@import "tailwindcss";
+
+/* Material 3 colour roles with the colours of Google's apps. The page follows the light of the house: light by day, dark by night. */
+:root {
+  --md-sys-color-primary: #0b57d0;
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-primary: #fff;
+  --md-sys-color-primary-container: #d3e3fd;
+  --md-sys-color-on-primary-container: #041e49;
+  --md-sys-color-secondary: #00639b;
+  --md-sys-color-on-secondary: #fff;
+  --md-sys-color-secondary-container: #c2e7ff;
+  --md-sys-color-on-secondary-container: #001d35;
+  --md-sys-color-tertiary-container: #d3e3fd;
+  --md-sys-color-on-tertiary-container: #041e49;
+  --md-sys-color-surface: #f0f4f9;
+  --md-sys-color-surface-container-lowest: #fff;
+  --md-sys-color-surface-container-low: #f8fafd;
+  --md-sys-color-surface-container: #f0f4f9;
+  --md-sys-color-surface-container-high: #e6ebf2;
+  --md-sys-color-surface-container-highest: #d9dfe8;
+  --md-sys-color-on-surface: #1f1f1f;
+  --md-sys-color-on-surface-variant: #444746;
+  --md-sys-color-outline: #747775;
+  --md-sys-color-outline-variant: #c4c7c5;
+  --card: #fff;
+  --lit: #ffdf8a;
+  --on-lit: #251a00;
+  --lit-strong: #e8a600;
+  --danger: #b3261e;
+  --raised: 0 1px 3px rgb(31 31 31 / 0.2), 0 4px 14px rgb(31 31 31 / 0.12);
+  color-scheme: light;
+}
+/* until the program arrives and says which theme it is */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --md-sys-color-surface: #131314;
+  }
+}
+:root[data-theme="dark"] {
+  --md-sys-color-primary: #a8c7fa;
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-primary: #062e6f;
+  --md-sys-color-primary-container: #0842a0;
+  --md-sys-color-on-primary-container: #d3e3fd;
+  --md-sys-color-secondary: #7fcfff;
+  --md-sys-color-on-secondary: #003355;
+  --md-sys-color-secondary-container: #004a77;
+  --md-sys-color-on-secondary-container: #c2e7ff;
+  --md-sys-color-tertiary-container: #0842a0;
+  --md-sys-color-on-tertiary-container: #d3e3fd;
+  --md-sys-color-surface: #131314;
+  --md-sys-color-surface-container-lowest: #0e0e0e;
+  --md-sys-color-surface-container-low: #1b1b1b;
+  --md-sys-color-surface-container: #1e1f20;
+  --md-sys-color-surface-container-high: #333537;
+  --md-sys-color-surface-container-highest: #474a4d;
+  --md-sys-color-on-surface: #e3e3e3;
+  --md-sys-color-on-surface-variant: #c4c7c5;
+  --md-sys-color-outline: #8e918f;
+  --md-sys-color-outline-variant: #5a5d60;
+  --card: #282a2c;
+  --lit: #fdd663;
+  --danger: #f2b8b5;
+  --raised: 0 1px 3px rgb(0 0 0 / 0.5), 0 4px 14px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+@theme inline {
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-surface: var(--md-sys-color-surface);
+  --color-high: var(--md-sys-color-surface-container-high);
+  --color-highest: var(--md-sys-color-surface-container-highest);
+  --color-ink: var(--md-sys-color-on-surface);
+  --color-muted: var(--md-sys-color-on-surface-variant);
+  --color-card: var(--card);
+  --color-lit: var(--lit);
+  --color-on-lit: var(--on-lit);
+  --color-lit-strong: var(--lit-strong);
+  --color-danger: var(--danger);
+  --shadow-raised: var(--raised);
+  --font-sans: "Google Sans Flex", "Google Sans", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  --ease-spring: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  /* Material 3, emphasized: something that comes in, and something that goes away */
+  --ease-in-view: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-out-of-view: cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+/* Where the clock, the temperatures and the levels do not hide the house. */
+@custom-variant roomy {
+  @media (min-width: 600px) and (min-height: 600px) {
+    @slot;
+  }
+}
+/* enough height for a list that scrolls inside a dialog */
+@custom-variant tall (@media (height >= 500px));
+/* little height for the house: a phone that shows it above the panel, or lying down with the bars of the browser */
+@custom-variant low {
+  @media (width < 600px) {
+    .screen[data-show="both"] & {
+      @slot;
+    }
+  }
+  @media (orientation: landscape) and (height < 400px) {
+    @slot;
+  }
+}
+/* Two columns wherever the screen is wider than tall: computers, tablets and phones lying down. */
+@custom-variant wide {
+  @media (orientation: landscape) and (min-width: 600px) {
+    @slot;
+  }
+}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 3px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Behind the house: blue by day, greyer with clouds, dark at night. */
+.stage {
+  --back: color-mix(
+    in oklab,
+    color-mix(in oklab, #d6e6fb, #dfe3e8 calc(var(--clouds) * 100%)) calc(var(--day) * 100%),
+    #171b25
+  );
+  background: var(--back);
+  touch-action: none;
+  view-transition-name: stage;
+}
+/* The house and the panel. data-show says what is wanted: "both", only the "house", or the "panel",
+   which hides the house only where there is no room for both. --bottom: what the floating bar and the phone itself cover. */
+.screen {
+  --bottom: env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  display: grid;
+  height: 100dvh;
+  grid-template: minmax(0, 46fr) minmax(0, 54fr) / minmax(0, 1fr);
+}
+.screen[data-show="house"] {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+/* what scrolls into view does not stop under the floating bar */
+.screen > aside {
+  scroll-padding-block: 12px calc(12px + var(--bottom));
+  view-transition-name: panel;
+}
+.screen[data-show="house"] > aside {
+  display: none;
+}
+.screen[data-show="house"] > .stage {
+  border-radius: 0;
+}
+.tabs {
+  display: none;
+  view-transition-name: tabs;
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  .screen {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 36vw, 400px);
+  }
+  .screen[data-show="house"] > .stage {
+    margin-right: 12px;
+    border-radius: 28px;
+  }
+}
+@media (width < 600px) {
+  .screen:not([data-show="both"]) {
+    --bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .screen[data-show="panel"] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .screen[data-show="panel"] > :is(.stage, aside) {
+    grid-area: 1 / 1;
+  }
+  .screen[data-show="panel"] > aside {
+    z-index: 2;
+    background: var(--md-sys-color-surface);
+  }
+  .screen[data-show="panel"] > .stage {
+    content-visibility: hidden;
+  }
+  .screen:not([data-show="both"]) > .tabs {
+    display: block;
+    position: fixed;
+    inset: auto 0 calc(16px + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: auto;
+    width: min(76vw, 300px);
+    overflow: hidden;
+    border-radius: 32px;
+    box-shadow: var(--shadow-raised);
+    --m3e-nav-bar-container-color: var(--card);
+    --m3e-nav-item-label-text-font-size: 15px;
+  }
+}
+
+/* The clock is written on the sky, not on the page: it follows the light outside, whatever the theme. */
+.stage[data-night="true"] {
+  --sky-ink: #e3e3e3;
+}
+.stage[data-night="false"] {
+  --sky-ink: #1f1f1f;
+}
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* behind the clock and the weather */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(var(--back) 60%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+/* where the clock is bigger (roomy) */
+@media (min-width: 600px) and (min-height: 600px) {
+  .stage::after {
+    height: 190px;
+    background: linear-gradient(var(--back) 50%, transparent);
+  }
+}
+
+/* Markers are placed with translate, so their scale does not move them. */
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  will-change: translate;
+}
+.marker[data-hidden-by-roof="true"]:not(:hover, :focus-visible) {
+  opacity: 0.45;
+  scale: 0.8;
+}
+
+/* A lamp's slider has the colour of its light. */
+.lamp-slider {
+  --md-sys-color-primary: var(--led, var(--lit-strong));
+  --md-sys-color-secondary-container: var(--md-sys-color-surface-container-highest);
+  display: block;
+  width: 100%;
+}
+
+.shape-sample {
+  --m3e-shape-container-color: var(--md-sys-color-primary);
+}
+
+/* The library's fields, as round as ours. */
+m3e-form-field {
+  --m3e-outlined-form-field-container-shape: 14px;
+}
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--md-sys-color-on-surface);
+  font-size: 16px;
+}
+
+/* The browser's colour chooser, as round as the ready-made colours. */
+.any-color {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: conic-gradient(#ff5a5a, #ffd34f, #3ee08a, #35b6ff, #7a4dff, #ff4fb0, #ff5a5a);
+  cursor: pointer;
+}
+.any-color::-webkit-color-swatch-wrapper {
+  padding: 13px;
+}
+.any-color::-webkit-color-swatch,
+.any-color::-moz-color-swatch {
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.kelvin {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: none;
+}
+.kelvin::-webkit-slider-runnable-track {
+  height: 24px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffb765, #fff1df 55%, #cfe0ff);
+}
+.kelvin::-moz-range-track {
+  height: 24px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffb765, #fff1df 55%, #cfe0ff);
+}
+.kelvin::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 40px;
+  margin-top: -8px;
+  border-radius: 4px;
+  background: var(--md-sys-color-on-surface);
+  box-shadow: 0 0 0 4px var(--card);
+}
+.kelvin::-moz-range-thumb {
+  width: 8px;
+  height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--md-sys-color-on-surface);
+  box-shadow: 0 0 0 4px var(--card);
+}
+
+/* From one picture of the page to the next (lib/transition.ts). Each part with a name moves by itself. */
+.notice {
+  view-transition-name: notice;
+  transition:
+    opacity 300ms,
+    translate 300ms var(--ease-in-view);
+  @starting-style {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+/* what comes in is drawn over what was there: these stay on top */
+::view-transition-group(tabs) {
+  z-index: 1;
+}
+::view-transition-group(notice) {
+  z-index: 2;
+}
+/* what one presses meanwhile is the page itself */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-in-view);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+}
+::view-transition-new(panel):only-child {
+  animation: come-in 300ms var(--ease-in-view);
+}
+::view-transition-old(panel):only-child {
+  animation: come-in 200ms var(--ease-out-of-view) reverse both; /* the others take longer: until then it stays out of sight */
+}
+@keyframes come-in {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 32px);
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  :root {
+    --from: 100% 0;
+  }
+  /* the house keeps moving while its frame changes size */
+  ::view-transition-group(stage) {
+    overflow: clip;
+    border-radius: 28px;
+  }
+  ::view-transition-old(stage) {
+    display: none;
+  }
+  ::view-transition-new(stage) {
+    height: 100%;
+    animation: none;
+    object-fit: cover;
+  }
+}
+
+/* It comes in, and while it is going away it is inert (ui/Dialog.tsx). */
+.dialog {
+  transition:
+    opacity 300ms var(--ease-in-view),
+    scale 300ms var(--ease-in-view);
+  @starting-style {
+    opacity: 0;
+    scale: 0.92;
+  }
+  &::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    transition: background 300ms;
+    @starting-style {
+      background: rgb(0 0 0 / 0);
+    }
+  }
+  &[inert] {
+    opacity: 0;
+    scale: 0.92;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out-of-view);
+    &::backdrop {
+      background: rgb(0 0 0 / 0);
+      transition-duration: 150ms;
+    }
+  }
+}
+/* What opens inside a row. */
+.unfold {
+  transition:
+    opacity 200ms,
+    translate 300ms var(--ease-in-view);
+  @starting-style {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    /* biome-ignore lint/complexity/noImportantStyles: it has to win over every component */
+    transition-duration: 1ms !important;
+  }
+}

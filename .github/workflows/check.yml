@@ -1,0 +1,42 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+
+  # built and started on both kinds of processor
+  image:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t hometwin .
+      - name: Start it as compose.yaml does
+        run: >
+          docker run -d --name hometwin --init --read-only --tmpfs /tmp
+          --cap-drop ALL --security-opt no-new-privileges:true -p 8080:8080 hometwin
+      - name: Wait until it answers
+        run: curl -sSf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/api/health
+      - run: curl -sSf http://localhost:8080 | grep "<title>HomeTwin</title>"
+      - if: failure()
+        run: docker logs hometwin

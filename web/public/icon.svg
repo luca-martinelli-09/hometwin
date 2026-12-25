@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>HomeTwin</title>
+  <linearGradient id="dusk" gradientUnits="userSpaceOnUse" x1="110" y1="440" x2="400" y2="80">
+    <stop offset="0" stop-color="#3b6cff"/>
+    <stop offset=".36" stop-color="#8f5bf5"/>
+    <stop offset=".68" stop-color="#f0647c"/>
+    <stop offset="1" stop-color="#ffb03a"/>
+  </linearGradient>
+  <rect width="512" height="512" rx="116" fill="#fff"/>
+  <path fill="url(#dusk)" d="M230 78Q256 57 282 78L330 116V104Q330 90 344 90H366Q380 90 380 104V157L394 168Q412 182 412 206V246H440Q458 246 458 264V296Q458 314 440 314H412V364Q412 384 392 384V414Q392 430 376 430H362Q346 430 346 414V384H328V414Q328 430 312 430H300Q284 430 284 414V384H228V414Q228 430 212 430H200Q184 430 184 414V384H166V414Q166 430 150 430H136Q120 430 120 414V384Q100 384 100 364V314H72Q54 314 54 296V264Q54 246 72 246H100V206Q100 182 118 168Z"/>
+  <g fill="#2a1a4a">
+    <rect x="175" y="214" width="38" height="70" rx="11"/>
+    <rect x="299" y="214" width="38" height="70" rx="11"/>
+  </g>
+</svg>

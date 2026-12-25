@@ -1,0 +1,1 @@
+ALTER TABLE `element` ADD `absent` integer DEFAULT false NOT NULL;

@@ -1,0 +1,22 @@
+services:
+  casa:
+    build: .
+    image: casa:local
+    restart: unless-stopped
+    init: true
+    # only this computer: cloudflared, or a proxy that keeps Host and X-Forwarded-For, connects from here.
+    # Set HA_URL before bringing the app outside: without it there is no sign-in
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      HA_PUBLIC_URL: ${HA_PUBLIC_URL:-}
+      LOGIN: ${LOGIN:-}
+    volumes: ["casa-data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  casa-data:
