@@ -6,7 +6,7 @@ import { arrangementOf, revisionOf, sheets } from "./edits.ts";
 import { LINKABLE } from "./ha/links.ts";
 import { lastImport } from "./importModel.ts";
 
-export function readHouse(db: Db): Omit<House, "edition"> {
+export function readHouse(db: Db): Omit<House, "edition" | "fires"> {
   const model = lastImport(db)!;
   const plates = Map.groupBy(
     db.select().from(plateModule).orderBy(asc(plateModule.position)).all(),

@@ -48,6 +48,7 @@ const house: House = {
   revision: 0,
   arrangement: { moved: [], gone: [], hidden: [], plates: [], relight: [] },
   sheets: [],
+  fires: [],
   modelVersion: "1",
   name: "Casa",
   location: { lat: 0, lon: 0, yAxisAzimuth: 0 },

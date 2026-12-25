@@ -17,7 +17,7 @@ import { ItemCard } from "./ItemCard.tsx";
 import { LampRow } from "./LampRow.tsx";
 import { ApiError, request } from "./lib/api.ts";
 import type { Part } from "./lib/devices.ts";
-import { devicesAt, iconOf, isFire, needsAsking, partsOf, question, withFires, withStrips } from "./lib/devices.ts";
+import { devicesAt, iconOf, needsAsking, partsOf, question, withFires, withStrips } from "./lib/devices.ts";
 import type { Found } from "./lib/finder.ts";
 import { findable } from "./lib/finder.ts";
 import { indoorAt, indoorOf } from "./lib/indoor.ts";
@@ -86,7 +86,7 @@ interface Props {
 }
 export function Home({ house: whole, onHouse, self, onSelf }: Props) {
   const [place, setPlace] = useState(() => placeNow(whole)),
-    [state, setState] = useState(() => loadLightState([...whole.lights, ...whole.devices.filter(isFire)])),
+    [state, setState] = useState(() => loadLightState([...whole.lights, ...whole.fires.map((id) => ({ id }))])),
     canEdit = self.account?.admin !== false,
     [wantsEditing, setEditing] = useState(false),
     editing = canEdit && wantsEditing,
@@ -192,16 +192,17 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     letGo();
     setSought(null);
   }, []);
-  // before a card opens: it gives the focus back to where it was
+  // who was searching, or had a card open, goes on from the panel
+  // biome-ignore lint/correctness/useExhaustiveDependencies: also when the card closes
   useLayoutEffect(() => {
     if (searching || document.activeElement !== document.body) return;
     document.querySelector<HTMLElement>("aside h1")?.focus({ preventScroll: true });
     if (document.activeElement === document.body) document.getElementById("panel-button")?.focus();
-  }, [searching]);
+  }, [searching, card]);
   useSteps(
     {
       place,
-      panel: isPhone() && panelOpen,
+      panel: panelOpen,
       sky: skyOpen,
       editing,
       item: editing ? (selected?.id ?? null) : null,
@@ -251,7 +252,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
 
   const people = useSame(self.people.filter((p) => !p.hidden).map((p) => whereIs(p, whole))), // the router may be hidden: its room is not
     goToRoom = (space: string) => go({ level: house.spaces.find((s) => s.id === space)!.level, space });
-  const fires = useMemo(() => house.devices.filter(isFire), [house]),
+  const fires = useMemo(() => house.devices.filter((d) => house.fires.includes(d.id)), [house]),
     devices = useMemo(
       () => withFires(live.devices, fires, state.on, live.connection),
       [live.devices, fires, state.on, live.connection],

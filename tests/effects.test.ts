@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { expect, test } from "vitest";
-import type { Linkable } from "../shared/api.ts";
 import type { Device } from "../shared/devices.ts";
-import { isFire, withFires } from "../web/lib/devices.ts";
+import { withFires } from "../web/lib/devices.ts";
 import { parseLightState } from "../web/lib/lights.ts";
 import { createEffects } from "../web/view/effects.ts";
 import type { Effect, LevelMesh } from "../web/view/levelMesh.ts";
@@ -105,23 +104,10 @@ test("a house made before the fires has none", () => {
   expect(effects.isBurning()).toBe(false);
 });
 
-const thing = (id: string, ifcClass: string, ifcType: string): Linkable => ({
-  id,
-  space: "den",
-  name: id,
-  ifcClass,
-  ifcType,
-  sockets: [],
-});
-const stove = thing("hallway/stove", "IfcSpaceHeater", "NOTDEFINED");
+const stove = { id: "hallway/stove" };
 const linked = (on: boolean): Device => ({
   control: { available: true, on, text: { key: "device.on" }, controls: [], confirm: [], camera: false, measures: [] },
   readings: [],
-});
-
-test("a radiator is not a fire", () => {
-  expect(isFire(stove)).toBe(true);
-  expect(isFire(thing("den/radiator", "IfcSpaceHeater", "RADIATOR"))).toBe(false);
 });
 
 test("a fire nobody commands is lit in the drawing; a linked one does what its device says", () => {

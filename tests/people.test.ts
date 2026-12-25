@@ -194,6 +194,11 @@ test("who is hidden is seen only by who can change it, and by themselves", async
   fake.set("person.system", "unavailable", { friendly_name: "System", restored: true });
   await vi.waitFor(() => expect(home.state("person.system")?.attributes.restored).toBe(true));
   expect(people.seenBy(as("anna", true)).map((p) => p.name)).not.toContain("System");
+  let told = 0;
+  const stop = people.onChange(() => told++);
+  fake.set("person.system", "home", { friendly_name: "System", id: "carla", restored: false });
+  await vi.waitFor(() => expect(told).toBeGreaterThan(0)); // whoever comes back is announced
+  stop();
   expect(() => people.setHidden("person.nobody", true)).toThrow("error.entityGone");
   expect(() => people.setHidden(PHONE, true)).toThrow("error.entityGone");
 });

@@ -58,6 +58,7 @@ const AROUND = 5,
   NEAREST = 5;
 /** Pictures per second while a fire burns: enough for the flames, and a phone stays cool. */
 const FLAMES = 20;
+const STILL_FLAME = 2; // the moment of a good one, for who wants no motion
 
 export function createHouseView(area: HTMLElement, house: House, options: Options) {
   const { onFrame, onRest, onSpaceClick, onElementClick } = options;
@@ -399,9 +400,12 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     if (moving) requestFrame();
     else onRest();
   }
-  let flames = 0;
+  let flames = 0,
+    painted = 0;
   function paint(t: number) {
-    uniforms.uTime.value = t / 1000;
+    painted = t;
+    // after days the small numbers of the graphics card would cut the flames into slices
+    uniforms.uTime.value = still.matches ? STILL_FLAME : (t / 1000) % 3600;
     shown!.parts.glow(still.matches ? null : t / 1000);
     renderer.render(scene, camera);
     if (shown!.parts.isBurning() && !still.matches && !flames) flames = requestAnimationFrame(flicker);
@@ -409,9 +413,13 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
   /** A fire moves by itself: only the picture is made again, and only while there is a fire in it. */
   function flicker(t: number) {
     flames = 0;
-    if (disposed || !shown || !area.clientWidth) return;
+    if (disposed || !shown) return;
+    if (!canvas.checkVisibility())
+      flames = window.setTimeout(() => {
+        flames = requestAnimationFrame(flicker);
+      }, 500); // behind the controls, on a phone
     // the frame that is coming, or the last one, is enough
-    if (waiting || t - uniforms.uTime.value * 1000 < 1000 / FLAMES - 4) flames = requestAnimationFrame(flicker);
+    else if (waiting || t - painted < 1000 / FLAMES - 4) flames = requestAnimationFrame(flicker);
     else paint(t);
   }
   canvas.addEventListener("webglcontextrestored", () => {
@@ -424,12 +432,17 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     before = null;
     requestFrame();
   });
+  let framed = "";
   const resize = new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = area;
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    requestFrame();
+    // under the search it gets another size for a moment, and then it must be as it was turned
+    if (!canvas.checkVisibility() || framed === `${w} ${h}`) return;
+    framed = `${w} ${h}`;
     // opening the editor makes the picture smaller while the view is going towards the object
     const one = revealed,
       flying = flight !== null;

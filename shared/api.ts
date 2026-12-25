@@ -14,6 +14,8 @@ export interface House {
   spaces: Space[];
   lights: Light[];
   devices: Linkable[];
+  /** The objects where the model has a fire that can be lit. */
+  fires: string[];
   arrangement: Arrangement;
   /** The objects that have something written on their sheet. */
   sheets: Described[];

@@ -45,13 +45,11 @@ export function useSteps(shown: Shown, options: Options) {
     }, LOST);
     history.go(steps);
   };
+  const asNow = (step: View): View => ({ ...step, ...latest.current.options.asNow(step) });
   const settle = () => {
     if (moving.current) return;
-    const { view, options } = latest.current,
-      move = moveTo(
-        trail.current.map((step) => ({ ...step, ...options.asNow(step) })),
-        view,
-      ),
+    const { view } = latest.current,
+      move = moveTo(trail.current.map(asNow), asNow(view)),
       hash = placeHash(view.place),
       // an address without a place opens the one chosen in the settings, and stays so until one goes elsewhere
       address = hash === placeHash(trail.current.at(-1)!.place) ? undefined : hash;
@@ -63,7 +61,9 @@ export function useSteps(shown: Shown, options: Options) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: what they use is always the latest
   useEffect(() => {
     const onPop = ({ state, hasUAVisualTransition: isShown }: PopStateEvent) => {
-      const { view, options } = latest.current;
+      const { options } = latest.current,
+        view = asNow(latest.current.view),
+        before = trail.current.length;
       if (state?.trail) trail.current = state.trail;
       else write("replaceState", [...trail.current, { ...view, place: options.placeNow(), item: null }]);
       if (moving.current) {
@@ -71,10 +71,11 @@ export function useSteps(shown: Shown, options: Options) {
         return settle();
       }
       (document.activeElement as HTMLElement | null)?.blur(); // a field is saved when it is left
-      const last = trail.current.at(-1)!,
-        to = { ...last, ...options.asNow(last) };
+      const to = asNow(trail.current.at(-1)!);
       if (!closeDialogs(to.dialogs, isShown)) return go(1);
       if (!sameView({ ...to, dialogs: 0 }, { ...view, dialogs: 0 })) options.restore(to, isShown);
+      else if (view.dialogs === to.dialogs && trail.current.length < before)
+        history.back(); // nobody would see it
       else if (view.dialogs <= to.dialogs) settle(); // forward, to a dialog that is not opened again
     };
     addEventListener("popstate", onPop);

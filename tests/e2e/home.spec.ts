@@ -182,6 +182,7 @@ test("the keyboard goes in and out of the search without losing its place", asyn
   await panel(page).getByRole("button", { name: "Chiudi la ricerca" }).press("Enter");
   await expect(heading).toBeFocused();
   await page.getByRole("button", { name: "Nascondi i comandi" }).click();
+  await expect(panel(page)).toBeHidden();
   await page.keyboard.press("/");
   await expect(box).toBeFocused();
   await page.keyboard.press("Escape");
@@ -199,6 +200,26 @@ test("the keyboard goes in and out of the search without losing its place", asyn
   await expect(found(tablet)).toBeVisible();
   expect(await size()).toEqual(before);
   await expect(tablet.locator("#clock")).toBeHidden();
+  await tablet.keyboard.press("Escape");
+
+  // without the panel the house does get another size for a moment, but nobody moves it
+  await tablet.getByRole("button", { name: "Nascondi i comandi" }).click();
+  await expect(panel(tablet)).toBeHidden();
+  await tablet.waitForTimeout(800);
+  await tablet.mouse.move(700, 1100);
+  await tablet.mouse.down();
+  await tablet.mouse.move(600, 1100, { steps: 6 });
+  await tablet.mouse.up();
+  await tablet.waitForTimeout(1_000);
+  const marker = async () => (await tablet.locator(".stage").getByRole("button", { name: "Soggiorno" }).boundingBox())!,
+    turned = await marker();
+  await tablet.keyboard.press("/");
+  await expect(found(tablet)).toBeVisible();
+  await tablet.keyboard.press("Escape");
+  await expect(found(tablet)).toBeHidden();
+  await tablet.waitForTimeout(500);
+  expect((await marker()).x).toBeCloseTo(turned.x, 0);
+  expect((await marker()).y).toBeCloseTo(turned.y, 0);
   await tablet.close();
 });
 
@@ -221,6 +242,28 @@ test("the fire is lit by hand, burns, and is still there the next time", async (
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(moves).toBe(false);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // on a phone the panel covers it: nobody sees it, and the battery would
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#clock")).toBeHidden();
+  await page.waitForTimeout(600);
+  const drawings = () =>
+    page.evaluate(async () => {
+      const gl = WebGL2RenderingContext.prototype,
+        real = gl.drawElements;
+      let n = 0;
+      gl.drawElements = function (...all) {
+        n++;
+        return real.apply(this, all);
+      };
+      await new Promise((done) => setTimeout(done, 1_000));
+      gl.drawElements = real;
+      return n;
+    });
+  expect(await drawings()).toBe(0);
+  await page.getByRole("navigation", { name: "Viste" }).getByText("Casa").click();
+  await expect.poll(drawings).toBeGreaterThan(10);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Mostra i comandi" }).click();
   await stove.click();
   await says("Fuoco spento");
   expect(errors).toEqual([]);

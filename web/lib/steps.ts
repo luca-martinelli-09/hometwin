@@ -4,7 +4,7 @@ import { placeHash } from "./lights.ts";
 /** What one is looking at, as far as going back is concerned. */
 export interface View {
   place: Place;
-  /** Only on a phone, where the panel hides the house. */
+  /** It counts only on a phone, where the panel hides the house. */
   panel: boolean;
   sky: boolean;
   editing: boolean;

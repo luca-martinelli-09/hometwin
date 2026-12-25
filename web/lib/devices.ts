@@ -61,13 +61,10 @@ export function withStrips(parts: Part[], devices: Record<string, Pick<Device, "
   });
 }
 
-/** A stove or a fireplace: nobody commands it from afar, so it can be lit in the drawing, like a lamp that is not linked. */
-export const isFire = ({ ifcClass, ifcType }: Pick<Linkable, "ifcClass" | "ifcType">) =>
-  `${ifcClass} ${ifcType}` === "IfcSpaceHeater NOTDEFINED";
 /** Adds the fires that no device commands, with what a sensor linked to them says. lit: those one has turned on here. */
 export function withFires(
   devices: Record<string, Device>,
-  fires: Linkable[],
+  fires: { id: string }[],
   lit: readonly string[],
   connection: Connection | null,
 ): Record<string, Device> {

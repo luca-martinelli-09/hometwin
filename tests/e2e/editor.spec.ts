@@ -74,6 +74,17 @@ test("the sheet of the router is written once and read by pressing it", async ({
   await expect(card).toContainText("Si riavvia dal tasto dietro");
   await expect(card.getByRole("link", { name: "192.168.1.1" })).toHaveAttribute("href", "http://192.168.1.1/");
   await page.screenshot({ path: "test-results/card.png" });
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  // opened from the search, which is no longer there: the keyboard goes on from the panel
+  await page.keyboard.press("/");
+  await page.keyboard.type("router di casa");
+  await page.keyboard.press("Enter");
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(panel(page).getByRole("heading", { level: 1 })).toBeFocused();
+  await page.getByRole("button", { name: "Router di casa" }).click();
   await card.getByRole("button", { name: "Modifica" }).click();
   await expect(field(page, "Marca")).toHaveValue("Fritz");
   expect(errors).toEqual([]);

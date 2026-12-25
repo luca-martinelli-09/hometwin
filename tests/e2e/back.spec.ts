@@ -172,6 +172,19 @@ test("turning the phone is not a step", async ({ browser }) => {
   await page.goBack();
   await expect(heading(page, "Appartamento")).toBeVisible();
   expect(await trail()).toBe(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tab("Casa");
+  await tab("Comandi");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await panel(page)
+    .getByRole("button", { name: /^Cucina/ })
+    .tap();
+  await expect(page).toHaveURL(/#kitchen$/);
+  await page.goBack();
+  await expect(heading(page, "Appartamento")).toBeVisible();
+  await page.goBack(); // the step with the panel over the house looks like this one: it is not worth a press
+  await expect(page).toHaveURL("about:blank");
   await page.context().close();
 });
 

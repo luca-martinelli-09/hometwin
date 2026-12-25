@@ -23,7 +23,8 @@ import { RequestError } from "./reply.ts";
  * A .house file is an SQLite database. The generator writes only the table model_file, with the 3D model;
  * an export has the whole database of the app beside it, and what the generator has to do to its house (changes.json).
  */
-const PARTS = ["house.json", ...[0, 1, 2, 3].flatMap((n) => [`level-${n}.json`, `level-${n}.bin.gz`])];
+const LEVELS = [0, 1, 2, 3].map((n) => `level-${n}`),
+  PARTS = ["house.json", ...LEVELS.flatMap((level) => [`${level}.json`, `${level}.bin.gz`])];
 const NOT_OURS = "error.importNotOurs";
 /** They belong to who uses this app, not to the house: in no export, and an import leaves them alone. */
 const PERSONAL = ["session", "account", "account_device", "hidden_person"];
@@ -47,6 +48,16 @@ export function createTransfer(db: Db, dataDir: string) {
   function modelVersion() {
     const version = lastImport(db)?.version;
     return version && existsSync(folder(version)) ? version : null;
+  }
+
+  /** None in the models made before the fires burned. */
+  function fires(version: string) {
+    return LEVELS.flatMap((level) => {
+      const { effects = [] }: { effects?: { element: string; kind: string }[] } = JSON.parse(
+        readFileSync(join(folder(version), `${level}.json`), "utf8"),
+      );
+      return effects.filter((e) => e.kind === "fire").map((e) => e.element);
+    });
   }
 
   /** The file must be a copy of ours: it may be brought up to date, and it can be deleted afterwards. */
@@ -192,7 +203,7 @@ export function createTransfer(db: Db, dataDir: string) {
     }
   }
 
-  return { modelVersion, importFile, exportTo };
+  return { modelVersion, fires, importFile, exportTo };
 }
 
 function readPackage(client: Database.Database): Package {

@@ -50,7 +50,7 @@ export function createPeople(db: Db, home: HomeAssistant, links: HaLinks) {
 
   home.onChange((entities) => {
     if (!entities) followRenames();
-    if (!entities || [...entities].some((e) => watched.has(e))) changed();
+    if (!entities || [...entities].some((e) => watched.has(e) || domainOf(e) === "person")) changed();
   });
 
   /** All out, then all in: the name of an old phone may already be the one of the new. */

@@ -111,7 +111,8 @@ export function buildApp({ db, dataDir, webDir, name, home = NO_HOME, login, log
   });
   app.get("/api/house", async (_, reply) => {
     reply.header("cache-control", "no-cache");
-    return ok(transfer.modelVersion() ? { ...readHouse(db), edition: live.edition } : null); // null: nothing imported yet
+    const version = transfer.modelVersion(); // null: nothing imported yet
+    return ok(version && { ...readHouse(db), fires: transfer.fires(version), edition: live.edition });
   });
 
   loginRoutes(app, gate);
