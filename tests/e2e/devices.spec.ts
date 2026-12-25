@@ -780,7 +780,7 @@ test("on a phone a vertical swipe on a slider scrolls the list and changes nothi
     if (r.url().endsWith("/api/command")) sent.push(r.postData()!);
   });
   const touch = await context.newCDPSession(page),
-    list = panel(page);
+    list = page.locator(".scroller");
   const show = (e: Element) => e.scrollIntoView({ block: "nearest" }); // Playwright's own would stop under the floating bar
   const drag = async (on: Locator, dx: number, dy: number) => {
     await on.evaluate(show);

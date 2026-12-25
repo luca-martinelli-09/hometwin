@@ -91,7 +91,8 @@ Tieni privato il repository: nei documenti e nelle prove ci sono i nomi delle st
 - **Ora e meteo**: tocca l'orologio per vedere la casa in un altro momento, stagione o meteo. Cambia solo il disegno, mai i dispositivi.
   Il meteo vero arriva da Home Assistant, se ha un'entità `weather`; se manca o non risponde per due minuti, da Open-Meteo (con coordinate arrotondate a circa 10 km). La neve a terra la dice sempre Open-Meteo, perché Home Assistant non la conosce.
 - **Orologi**: quelli appesi in cucina e in taverna segnano l'ora mostrata dall'app, quella vera o quella scelta.
-- **Ricerca**: tasto `/` oppure Ctrl+K.
+- **Ricerca**: la casella in alto, sempre in vista; i risultati compaiono lì sotto. Da tastiera, `/` oppure Ctrl+K.
+- **Indietro** (del telefono o del browser) annulla l'ultimo passo: chiude una finestra o la ricerca, torna alla stanza o al piano di prima. Dalla schermata con cui hai aperto l'app si esce.
 - **Schede**: premi un oggetto sulla casa per leggere la sua scheda, per esempio l'indirizzo IP del router. Compare solo se ha qualcosa da dire.
 - **Tema, lingua e stanza di partenza**: nelle impostazioni, per ogni browser. All'inizio la lingua è quella del browser.
 - **Installare**: dal menu del browser, "Installa app" o "Aggiungi a schermata Home". Da un altro dispositivo serve l'https.
@@ -104,6 +105,7 @@ Matita in alto, entra in una stanza e tocca un oggetto, nell'elenco o sulla casa
 - **Posizione**: trascina l'oggetto, oppure scrivi le misure in centimetri dall'angolo, dalla parete e da terra. Ciò che ci sta sopra lo segue, anche se ce l'hai messo tu. All'aperto un oggetto lasciato fuori dal balcone scende a terra. Se tocca qualcosa o ostacola una porta l'app avvisa, ma lascia fare. Si spostano mobili, elettronica, prese e interruttori; porte, finestre, sanitari, termosifoni, lampade fisse e mobili su misura no. Un oggetto resta nella sua stanza.
 - **Placche**: aggiungi una presa o un interruttore, scegli da 1 a 7 posti, cosa c'è in ognuno e quali luci accende ogni tasto.
 - **Nascondere** un oggetto temporaneo: nell'editor resta in trasparenza, fuori dall'editor non c'è, né sulla casa né nella ricerca. Si nasconde anche ciò che ci sta sopra. Collegamenti e accessi rapidi restano e tornano quando lo mostri di nuovo.
+- **Nascondere una persona**, per esempio un account di sistema di Home Assistant: nella pagina di un piano, sotto **Persone**. Vale per tutti; solo gli amministratori la vedono ancora, nell'editor.
 - **Togliere**: niente si cancella. In fondo alla stanza c'è ciò che hai tolto, da rimettere. Ciò che stava su un mobile tolto scende sul pavimento.
 - **Se un salvataggio non riesce**, il testo resta nel campo con scritto «Non salvato» e il pulsante per riprovare.
 - **Annulla e cronologia**: una modifica alla volta, dalla più recente di ogni oggetto.
@@ -112,7 +114,7 @@ Spostando, nascondendo o togliendo un oggetto la luce e l'ombra intorno restano 
 
 ## Copie di sicurezza
 
-**Esporta** (matita in alto, in fondo alla pagina di un piano) scarica un file `.house` con tutta la casa: modello 3D, nomi, note, schede, spostamenti, tasti, collegamenti e cronologia. Accessi, telefoni aggiunti e scelte delle persone restano sul server. Importata, una copia così sostituisce tutto; prima l'app chiede conferma. **Importa** lo rimette, qui o su un altro server. I file `.casa` fatti prima si importano ancora. Il token non c'è dentro: sul server nuovo va riscritto `.env`.
+**Esporta** (matita in alto, in fondo alla pagina di un piano) scarica un file `.house` con tutta la casa: modello 3D, nomi, note, schede, spostamenti, tasti, collegamenti e cronologia. Accessi, telefoni aggiunti, persone nascoste e scelte delle persone restano sul server. Importata, una copia così sostituisce tutto; prima l'app chiede conferma. **Importa** lo rimette, qui o su un altro server. I file `.casa` fatti prima si importano ancora. Il token non c'è dentro: sul server nuovo va riscritto `.env`.
 
 Da sola l'app tiene anche delle copie dei soli dati nel volume `casa-data`, cartella `/data/backups`, le ultime 14 di ciascun tipo:
 
