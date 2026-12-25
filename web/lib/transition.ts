@@ -3,7 +3,8 @@ import { flushSync } from "react-dom";
 
 const wantsStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let running = 0;
+let running = 0,
+  arriving: Animation | undefined;
 
 /**
  * Another arrangement of the page: from what one sees now to what comes next, the styles say how each part moves.
@@ -12,6 +13,7 @@ let running = 0;
  */
 export function smoothly(change: () => void) {
   if (!document.startViewTransition || wantsStill() || document.querySelector("dialog[open]")) return change();
+  arriving?.finish(); // moved twice at once, in Chrome it can no longer be touched
   const { ready, finished } = document.startViewTransition(() => flushSync(change));
   running++;
   ready.catch(() => {}); // another change came in the meantime, or the page is hidden: this one is already done
@@ -25,8 +27,8 @@ export function useArrival(key: string) {
   useLayoutEffect(() => {
     if (last.current === key) return;
     last.current = key;
-    if (wantsStill() || running) return; // moved twice at once, in Chrome it can no longer be touched
-    part.current!.animate(
+    if (wantsStill() || running) return; // for the same reason
+    arriving = part.current!.animate(
       { opacity: [0, 1], translate: ["0 12px", "0 0"] },
       { duration: 250, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
     );

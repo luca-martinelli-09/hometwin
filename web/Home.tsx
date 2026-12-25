@@ -11,7 +11,7 @@ import { CameraViewer } from "./CameraViewer.tsx";
 import { DeviceRow } from "./DeviceRow.tsx";
 import { EditPanel } from "./EditPanel.tsx";
 import { useEditor } from "./editor/useEditor.ts";
-import { Finder } from "./Finder.tsx";
+import { firstFound, Results } from "./Finder.tsx";
 import type { Hand } from "./hand.ts";
 import { ItemCard } from "./ItemCard.tsx";
 import { LampRow } from "./LampRow.tsx";
@@ -61,6 +61,7 @@ import { Button, IconButton } from "./ui/material.ts";
 import { useAir } from "./useAir.ts";
 import { useLive } from "./useLive.ts";
 import { useSame } from "./useSame.ts";
+import { useSteps } from "./useSteps.ts";
 import type { LampLight } from "./view/levelMesh.ts";
 
 const WHITE = new Color(1, 1, 1),
@@ -72,6 +73,8 @@ const targetOf = ({ target }: Found): Target => (target.kind === "element" ? tar
 
 /** What the address says, or else what was chosen in the settings. */
 const placeNow = (house: House) => parsePlace(location.hash.slice(1) || (preference("place") ?? ""), house);
+/** There the panel takes the place of the house. */
+const isPhone = () => matchMedia("(width < 600px)").matches;
 
 interface Props {
   house: House;
@@ -95,13 +98,15 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     [charting, setCharting] = useState<number | null>(null),
     /** The object whose card is open. */
     [card, setCard] = useState<string | null>(null),
-    [dialog, setDialog] = useState<"settings" | "finder" | "shortcuts" | "account" | null>(null),
+    [dialog, setDialog] = useState<"settings" | "shortcuts" | "account" | null>(null),
+    /** What is being looked for. */
+    [sought, setSought] = useState<string | null>(null),
+    searching = sought !== null,
     [skyOpen, setSkyOpen] = useState(false),
     [theme, setTheme] = useState(chosenTheme),
-    // on a phone the panel takes the place of the house: there it starts closed
     [panelOpen, setPanelOpen] = useState(() => {
       const chosen = preference("panel");
-      return chosen ? chosen === "open" : !matchMedia("(width < 600px)").matches;
+      return chosen ? chosen === "open" : !isPhone();
     }),
     split = editing || skyOpen, // these need the house and the panel together
     [toast, setToast] = useState(takeNotice),
@@ -136,19 +141,23 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
   }, [canEdit, wantsEditing]);
   useEffect(() => showTheme(theme, sky.air.night), [theme, sky.air.night]);
   const go = useCallback((p: Place) => {
-      history.replaceState(null, "", placeHash(p));
       setPlace(p);
       setSelected(null);
+      setSought(null);
     }, []),
     /** In the editor: the object to change, or null for the list. */
-    select = useCallback((id: string | null) => setSelected(id === null ? null : { id }), []);
+    select = useCallback((id: string | null) => {
+      setSelected(id === null ? null : { id });
+      setSought(null);
+    }, []);
   /** With the row of something, which needs the panel. */
   const withPanel = (change: () => void) => {
     const next = () => {
       change();
+      setSought(null);
       setPanelOpen(true);
     };
-    if (panelOpen || split) next();
+    if (panelOpen || split || searching) next();
     else smoothly(next);
   };
   /** Goes where something is and shows its row. */
@@ -163,36 +172,68 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
       setSelected({ id: element });
     });
   };
-  const onPanel = (open: boolean) => {
-    prefer("panel", open ? "open" : "closed");
-    smoothly(() => setPanelOpen(open));
-  };
+  const keepPanel = (open: boolean) => {
+      prefer("panel", open ? "open" : "closed");
+      setPanelOpen(open);
+    },
+    onPanel = (open: boolean) =>
+      smoothly(() => {
+        setSought(null);
+        keepPanel(open);
+      });
   const closeSky = useCallback(() => {
     smoothly(() => setSkyOpen(false));
     document.getElementById("clock")?.focus({ preventScroll: true });
   }, []);
+  /** With a finger or by choosing: the keyboard of the phone goes away too. */
+  const stopSearching = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setSought(null);
+  };
+  useSteps(
+    {
+      place,
+      panel: isPhone() && panelOpen,
+      sky: skyOpen,
+      editing,
+      item: editing ? (selected?.id ?? null) : null,
+      finding: searching,
+    },
+    {
+      placeNow: () => placeNow(whole),
+      restore: (to, isShown) => {
+        const change = () => {
+          go(parsePlace(placeHash(to.place), whole)); // the room may no longer be there
+          select(to.item);
+          setSought(to.finding ? "" : null);
+          setSkyOpen(to.sky);
+          setEditing(to.editing);
+          if (isPhone()) keepPanel(to.panel);
+        };
+        const isMoving = to.sky !== skyOpen || to.editing !== editing || (isPhone() && to.panel !== panelOpen);
+        if (isMoving && !isShown) smoothly(change);
+        else change();
+      },
+    },
+  );
   useEffect(() => {
-    const fromAddress = () => setPlace(placeNow(house));
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       const writing = (e.target as Element).closest?.("input, textarea");
       if ((e.key === "/" && !writing) || (e.key === "k" && (e.ctrlKey || e.metaKey))) {
         e.preventDefault();
-        setDialog("finder");
+        setSought((s) => s ?? "");
       } else if (e.key !== "Escape") return;
+      else if (searching) setSought(sought ? "" : null);
       else if (skyOpen) closeSky();
       else if (editing && selected) select(null);
       else if (place.space) go({ level: place.level, space: null });
     };
-    addEventListener("hashchange", fromAddress);
     addEventListener("keydown", onKey);
-    return () => {
-      removeEventListener("hashchange", fromAddress);
-      removeEventListener("keydown", onKey);
-    };
-  }, [house, place, go, select, skyOpen, closeSky, editing, selected]);
+    return () => removeEventListener("keydown", onKey);
+  }, [place, go, select, skyOpen, closeSky, editing, selected, searching, sought]);
 
-  const people = useSame(self.people.map((p) => whereIs(p, whole))), // the router may be hidden: its room is not
+  const people = useSame(self.people.filter((p) => !p.hidden).map((p) => whereIs(p, whole))), // the router may be hidden: its room is not
     goToRoom = (space: string) => go({ level: house.spaces.find((s) => s.id === space)!.level, space });
   const names = useMemo(() => new Map(house.lights.map((l) => [l.id, numberedName(l, house.lights)])), [house]),
     lamps = useMemo(
@@ -428,8 +469,16 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
         )
       : null;
 
+  const findableNow = searching ? [...(editing ? everything : linked), ...objects] : [],
+    onFound = (found: Found) => {
+      const { element } = targetOf(found);
+      stopSearching();
+      if (found.kind === "object" && !editing) setCard(element);
+      show(found.place!, found.kind === "space" ? null : element);
+    };
+
   return (
-    <main className="screen" data-show={split ? "both" : panelOpen ? "panel" : "house"}>
+    <main className="screen" data-show={searching ? "search" : split ? "both" : panelOpen ? "panel" : "house"}>
       <Stage
         house={whole} // the light of a lamp that is shown again must find its windows
         place={place}
@@ -452,15 +501,28 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
           show({ level: house.spaces.find((s) => s.id === space)?.level ?? 0, space }, element)
         }
         skyOpen={skyOpen}
-        onSky={() => smoothly(() => setSkyOpen((o) => !o))}
+        onSky={() =>
+          smoothly(() => {
+            setSought(null);
+            setSkyOpen((o) => !o || searching);
+          })
+        }
         panelOpen={split ? null : panelOpen}
         onPanel={onPanel}
       />
       <aside
         aria-label={t(skyOpen ? "sky.title" : editing ? "edit" : "panel.commands")}
-        className="@container overflow-auto overscroll-contain px-4 pt-4 pb-[calc(20px+var(--bottom))] [scrollbar-width:thin] wide:px-5 wide:pt-5"
+        className="@container flex flex-col"
       >
-        <TopBar onFind={() => setDialog("finder")}>
+        <TopBar
+          text={sought}
+          onText={setSought}
+          onEnter={() => {
+            const first = firstFound(findableNow, sought ?? "");
+            if (first) onFound(first);
+          }}
+          onClose={stopSearching}
+        >
           <IconButton title={t("settings")} aria-label={t("settings")} onClick={() => setDialog("settings")}>
             <Icon name="settings" />
           </IconButton>
@@ -506,51 +568,62 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
             </>
           )}
         </TopBar>
-        <div ref={content}>
-          {skyOpen ? (
-            <SkyPanel
-              house={house}
-              now={sky.now}
-              scenery={sky.scenery}
-              source={sky.source}
-              onChange={sky.setScenery}
-              onClose={closeSky}
-            />
-          ) : editing ? (
-            <EditPanel
-              editor={editor}
-              lamps={everything.filter((f) => f.kind === "lamp")}
-              house={house}
-              place={place}
-              parts={[...lampParts, ...here.parts]}
-              connection={live.connection}
-              notice={live.notice}
-              onSelect={select}
-              onPlace={go}
-              onProblem={setToast}
-            />
-          ) : (
-            <SidePanel
-              house={house}
-              place={place}
-              lamps={lampsHere}
-              on={on}
-              parts={partsHere}
-              devices={live.devices}
-              notice={live.notice}
-              selected={selected}
-              hand={hand}
-              onPlace={go}
-              onTurn={onTurn}
-            >
-              <People all={people} onSpace={goToRoom} />
-              <Shortcuts
-                all={readyShortcuts(shortcuts, known, lampById, live.devices)}
-                known={live.connection !== null}
-                onUse={onShortcut}
-                onEdit={canEdit ? () => setDialog("shortcuts") : null}
-              />
-            </SidePanel>
+        <div className="relative min-h-0 flex-1">
+          {/* it stays as it is under the search, for who changes their mind */}
+          <div className="scroller" inert={searching}>
+            <div ref={content}>
+              {skyOpen ? (
+                <SkyPanel
+                  house={house}
+                  now={sky.now}
+                  scenery={sky.scenery}
+                  source={sky.source}
+                  onChange={sky.setScenery}
+                  onClose={closeSky}
+                />
+              ) : editing ? (
+                <EditPanel
+                  editor={editor}
+                  lamps={everything.filter((f) => f.kind === "lamp")}
+                  house={house}
+                  place={place}
+                  parts={[...lampParts, ...here.parts]}
+                  people={self.people}
+                  connection={live.connection}
+                  notice={live.notice}
+                  onSelect={select}
+                  onPlace={go}
+                  onProblem={setToast}
+                />
+              ) : (
+                <SidePanel
+                  house={house}
+                  place={place}
+                  lamps={lampsHere}
+                  on={on}
+                  parts={partsHere}
+                  devices={live.devices}
+                  notice={live.notice}
+                  selected={selected}
+                  hand={hand}
+                  onPlace={go}
+                  onTurn={onTurn}
+                >
+                  <People all={people} onSpace={goToRoom} />
+                  <Shortcuts
+                    all={readyShortcuts(shortcuts, known, lampById, live.devices)}
+                    known={live.connection !== null}
+                    onUse={onShortcut}
+                    onEdit={canEdit ? () => setDialog("shortcuts") : null}
+                  />
+                </SidePanel>
+              )}
+            </div>
+          </div>
+          {searching && (
+            <section aria-label={t("find.title")} className="scroller bg-surface">
+              <Results all={findableNow} text={sought} onPick={onFound} className="bg-card" />
+            </section>
           )}
         </div>
       </aside>
@@ -565,18 +638,6 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
       )}
       {dialog === "settings" && (
         <Settings house={house} theme={theme} onTheme={setTheme} onClose={() => setDialog(null)} />
-      )}
-      {dialog === "finder" && (
-        <Finder
-          title={t("find.title")}
-          all={[...(editing ? everything : linked), ...objects]}
-          onPick={(found) => {
-            setDialog(null);
-            if (found.kind === "object" && !editing) setCard(targetOf(found).element);
-            show(found.place!, found.kind === "space" ? null : targetOf(found).element);
-          }}
-          onClose={() => setDialog(null)}
-        />
       )}
       {dialog === "account" && self.account && <AccountDialog self={self} onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && (

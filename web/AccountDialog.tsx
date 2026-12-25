@@ -51,7 +51,7 @@ export function AccountDialog({ self, onClose }: { self: Self; onClose: () => vo
             </p>
             <ul className="grid gap-2">
               {self.people
-                .filter((p) => p.devices)
+                .filter((p) => p.devices && (p.me || !p.hidden))
                 .map((p) => (
                   <li key={p.id} className="grid gap-1 rounded-2xl bg-surface px-4 py-3">
                     <div className="flex min-h-10 items-center gap-3">

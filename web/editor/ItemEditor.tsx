@@ -41,7 +41,7 @@ export function ItemEditor({
     heading = useRef<HTMLHeadingElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when another object is chosen
   useEffect(() => {
-    heading.current!.closest("aside")!.scrollTop = 0;
+    heading.current!.closest(".scroller")!.scrollTop = 0;
     if (document.activeElement === document.body) heading.current!.focus({ preventScroll: true });
   }, [id]);
   return (

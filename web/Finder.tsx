@@ -13,7 +13,57 @@ const GROUPS = [
   ["object", "find.objects"],
 ] as const;
 
-/** Looks for something in the whole house. */
+const groupsOf = (all: Found[], text: string) => {
+  const found = search(all, text);
+  return GROUPS.map(([kind, name]) => ({ name, items: found.filter((f) => f.kind === kind) })).filter(
+    (g) => g.items.length,
+  );
+};
+/** What Enter chooses: nothing until something is written. */
+export const firstFound = (all: Found[], text: string) => (text.trim() ? groupsOf(all, text)[0]?.items[0] : undefined);
+
+export function Results({
+  all,
+  text,
+  onPick,
+  className,
+}: {
+  all: Found[];
+  text: string;
+  onPick: (found: Found) => void;
+  className: string;
+}) {
+  const groups = groupsOf(all, text);
+  return (
+    <div className="grid content-start gap-4">
+      {!groups.length && <p role="status">{t("find.none")}</p>}
+      {groups.map(({ name, items }) => (
+        <section key={name}>
+          <h3 className="mx-1 mb-1.5 text-sm text-muted">{t(name)}</h3>
+          <ul className="grid gap-1">
+            {items.map((f) => (
+              <li key={JSON.stringify(f.target)}>
+                <button
+                  type="button"
+                  onClick={() => onPick(f)}
+                  className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left leading-tight ${className}`}
+                >
+                  <Icon name={f.icon} className="text-muted" />
+                  <span className="min-w-0 flex-1">
+                    <b className="font-medium">{f.name}</b>
+                    <span className="block text-sm text-muted">{f.where}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Chooses something of the house for another dialog. */
 export function Finder({
   title,
   all,
@@ -25,16 +75,14 @@ export function Finder({
   onPick: (found: Found) => void;
   onClose: () => void;
 }) {
-  const [text, setText] = useState(""),
-    found = search(all, text),
-    groups = GROUPS.map(([kind, name]) => ({ name, items: found.filter((f) => f.kind === kind) })),
-    first = groups.find((g) => g.items.length)?.items[0];
+  const [text, setText] = useState("");
   return (
     <Dialog title={title} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim() && first) onPick(first);
+          const first = firstFound(all, text);
+          if (first) onPick(first);
         }}
       >
         <input
@@ -48,33 +96,8 @@ export function Finder({
           className="field"
         />
       </form>
-      <div className="-mx-2 grid h-[min(56dvh,480px)] content-start gap-4 overflow-auto overscroll-contain px-2">
-        {!found.length && <p role="status">{t("find.none")}</p>}
-        {groups.map(
-          ({ name, items }) =>
-            items.length > 0 && (
-              <section key={name}>
-                <h3 className="mx-1 mb-1.5 text-sm text-muted">{t(name)}</h3>
-                <ul className="grid gap-1">
-                  {items.map((f) => (
-                    <li key={JSON.stringify(f.target)}>
-                      <button
-                        type="button"
-                        onClick={() => onPick(f)}
-                        className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-high px-4 py-2 text-left leading-tight"
-                      >
-                        <Icon name={f.icon} className="text-muted" />
-                        <span className="min-w-0 flex-1">
-                          <b className="font-medium">{f.name}</b>
-                          <span className="block text-sm text-muted">{f.where}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ),
-        )}
+      <div className="-mx-2 h-[min(56dvh,480px)] overflow-auto overscroll-contain px-2">
+        <Results all={all} text={text} onPick={onPick} className="bg-high" />
       </div>
     </Dialog>
   );

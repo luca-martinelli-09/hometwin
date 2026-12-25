@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { open, panel, ready, showControls } from "./page.ts";
+import { found, open, panel, ready, search, showControls } from "./page.ts";
 
 const button = (page: Page, name: string | RegExp) => panel(page).getByRole("button", { name, exact: true });
 const field = (page: Page, name: string) => panel(page).getByLabel(name, { exact: true });
@@ -317,8 +317,8 @@ test("the card of what somebody else hides closes by itself", async ({ page }) =
   ).toBe(200);
   const card = page.getByRole("dialog");
   await page.keyboard.press("/");
-  await card.getByRole("searchbox").fill("attaccapanni");
-  await card
+  await search(page).fill("attaccapanni");
+  await found(page)
     .getByRole("button", { name: /Ripostiglio/ })
     .first()
     .click();
@@ -332,9 +332,8 @@ test("what is fixed says so, and everything is found by its name", async ({ page
   await open(page, "/#3");
   await button(page, "Modifica").click();
   await page.keyboard.press("/");
-  const finder = page.getByRole("dialog");
-  await finder.getByRole("searchbox").fill("vasca");
-  await finder
+  await search(page).fill("vasca");
+  await found(page)
     .getByRole("button", { name: /^Vasca/ })
     .first()
     .click();
@@ -352,9 +351,8 @@ test("going from one plate to another leaves nothing of the first behind", async
   const plate = panel(page).getByRole("heading", { name: "Placca", exact: true });
   for (const name of ["Interruttore vicino alla camera di Luca", "Interruttore vicino all'atrio"]) {
     await page.keyboard.press("/");
-    const finder = page.getByRole("dialog");
-    await finder.getByRole("searchbox").fill(name);
-    await finder.getByRole("button", { name }).first().click();
+    await search(page).fill(name);
+    await found(page).getByRole("button", { name }).first().click();
     await expect(panel(page).getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(plate).toHaveCount(1);
   }
@@ -544,7 +542,9 @@ test.describe("on a phone", () => {
     );
     await write(page, "Nome", "Interruttorelunghissimosenzaneancheunospazionelnome");
     const wide = () =>
-      page.evaluate(() => document.querySelector("aside")!.scrollWidth - document.querySelector("aside")!.clientWidth);
+      page.evaluate(() =>
+        Math.max(...[...document.querySelectorAll("aside, .scroller")].map((e) => e.scrollWidth - e.clientWidth)),
+      );
     expect(await wide()).toBeLessThanOrEqual(0);
     const cut = await panel(page)
       .getByRole("combobox", { name: "Tipo del tasto al posto 1" })

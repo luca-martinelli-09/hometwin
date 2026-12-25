@@ -232,7 +232,7 @@ test("quick accesses: the look chosen wins, the rest comes from what they are", 
 });
 
 test("where somebody is: a room, near an access point, or only at home", () => {
-  const person = { id: "person.anna", name: "Anna", me: false, home: true, near: null, devices: null },
+  const person = { id: "person.anna", name: "Anna", me: false, hidden: false, home: true, near: null, devices: null },
     where = (change: object, house = HOUSE) => {
       const { space, isSure, text } = whereIs({ ...person, ...change }, house);
       return [space, isSure, text];

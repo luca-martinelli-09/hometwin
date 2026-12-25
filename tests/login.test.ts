@@ -140,6 +140,7 @@ test("signing in goes through the page of Home Assistant and comes back to the s
         id: "person.anna",
         name: "Anna",
         me: true,
+        hidden: false,
         home: true,
         near: null,
         devices: [{ entity: "device_tracker.phone", name: "Telefono", added: false }],
@@ -480,14 +481,16 @@ test("a copy of the house has nothing of the people, and importing one changes n
       ).statusCode;
   await ask("PUT", "/api/me", { share: true });
   await ask("POST", "/api/people/person.anna/devices", add);
+  await ask("PUT", "/api/people/person.anna", { hidden: true });
   const file = (await ask("GET", "/api/export")).raw.rawPayload,
     { id, token } = db.select().from(session).get()!;
-  for (const secret of [id, "Anna", "device_tracker.wifi", token]) expect(file.includes(secret)).toBe(false);
+  for (const secret of [id, "Anna", "person.anna", "device_tracker.wifi", token])
+    expect(file.includes(secret)).toBe(false);
   await ask("PUT", "/api/me", { share: false });
   expect(await bring(file)).toBe(200);
   const { account, people } = (await ask("GET", "/api/me")).body.data;
   expect(account.share).toBe(false);
-  expect(people[0].devices).toHaveLength(2);
+  expect(people[0]).toMatchObject({ hidden: true, devices: [{}, {}] });
 });
 
 test("the devices of the people are for administrators, what one shows is for each", async () => {
@@ -505,6 +508,7 @@ test("the devices of the people are for administrators, what one shows is for ea
     ["GET", "/api/access-points"],
     ["POST", url],
     ["DELETE", `${url}/${wifi}`],
+    ["PUT", "/api/people/person.anna"],
   ] as const)
     expect([path, (await bruno.ask(method, path)).status]).toEqual([path, 403]);
   expect((await anna.ask("POST", url, { entity: wifi })).status).toBe(200);
@@ -515,6 +519,10 @@ test("the devices of the people are for administrators, what one shows is for ea
   expect((await anna.ask("GET", "/api/access-points")).body.data).toEqual(["Ripetitore"]);
   expect((await bruno.ask("PUT", "/api/me", { share: true })).status).toBe(200);
   expect((await bruno.ask("GET", "/api/me")).body.data.account.share).toBe(true);
+  expect((await anna.ask("PUT", "/api/people/person.anna", { hidden: "yes" })).status).toBe(400);
+  expect((await anna.ask("PUT", "/api/people/person.anna", { hidden: true })).status).toBe(200);
+  expect((await seenBy(anna)).hidden).toBe(true);
+  expect(JSON.stringify((await bruno.ask("GET", "/api/me")).body)).not.toContain("person.anna");
 });
 
 test("without Home Assistant only this computer comes in, unless it was asked for", async () => {

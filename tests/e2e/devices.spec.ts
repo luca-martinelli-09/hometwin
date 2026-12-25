@@ -2,7 +2,7 @@ import { copyFileSync, readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Live } from "../../shared/devices.ts";
-import { open, panel, prepare, ready, showControls } from "./page.ts";
+import { found, open, panel, prepare, ready, search, showControls } from "./page.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -374,9 +374,10 @@ test("a power strip: each of its devices has its own row", async ({ page }) => {
   await page.screenshot({ path: "test-results/strip.png" });
 
   await page.keyboard.press("/");
-  await dialog.getByRole("searchbox").fill("caricatore");
-  await expect(dialog.getByRole("button", { name: /Caricatore/ })).toHaveCount(1);
-  await dialog.getByRole("button", { name: "Chiudi" }).click();
+  await search(page).fill("caricatore");
+  await expect(found(page).getByRole("button", { name: /Caricatore/ })).toHaveCount(1);
+  await panel(page).getByRole("button", { name: "Chiudi la ricerca" }).click();
+  await expect(found(page)).toBeHidden();
   await edit(page);
   await panel(page).getByRole("button", { name: "Scollega: Presa scrivania" }).click();
   await done(page);
@@ -879,9 +880,8 @@ test("everything that is looked for is shown on the house, also when it is far",
       "Basculante 1",
     ]) {
       await page.keyboard.press("/");
-      const dialog = page.getByRole("dialog", { name: "Cerca nella casa" });
-      await dialog.getByRole("searchbox").fill(name);
-      await dialog.getByRole("button", { name }).first().click();
+      await search(page).fill(name);
+      await found(page).getByRole("button", { name }).first().click();
       if (width === 390) await page.getByRole("navigation", { name: "Viste" }).getByText("Casa").click();
       const marker = page.locator(".stage").getByRole("button", { name, exact: true });
       await expect(marker).toBeVisible();

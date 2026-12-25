@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { House } from "../shared/api.ts";
 import type { Connection, LinkRole, Links } from "../shared/devices.ts";
 import { targetKey } from "../shared/devices.ts";
+import type { Person } from "../shared/people.ts";
 import { ItemEditor } from "./editor/ItemEditor.tsx";
 import { EditActions, ItemList } from "./editor/ItemList.tsx";
+import { PeopleEditor } from "./editor/PeopleEditor.tsx";
 import type { Editor } from "./editor/useEditor.ts";
 import { HouseFile } from "./HouseFile.tsx";
 import { LinkPicker } from "./LinkPicker.tsx";
@@ -25,6 +27,7 @@ interface Props {
   parts: Part[];
   /** Every lamp of the house. */
   lamps: Found[];
+  people: Person[];
   connection: Connection | null;
   /** What does not work now, already said in words. */
   notice: string | null;
@@ -35,7 +38,7 @@ interface Props {
 }
 
 export function EditPanel(props: Props) {
-  const { editor, house, place, parts, lamps, connection, notice, onSelect, onPlace, onProblem } = props,
+  const { editor, house, place, parts, lamps, people, connection, notice, onSelect, onPlace, onProblem } = props,
     { level, space } = place,
     [links, setLinks] = useState<Links | null>(null),
     [failed, setFailed] = useState<string | null>(null),
@@ -164,6 +167,7 @@ export function EditPanel(props: Props) {
       {editor.workshop && (space || level === 0) && (
         <ItemList editor={editor} linkable={new Set(parts.map((p) => p.target.element))} onShow={onSelect} />
       )}
+      {!space && <PeopleEditor all={people} onProblem={onProblem} />}
       {!space && <HouseFile />}
       {picker}
     </>

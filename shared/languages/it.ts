@@ -37,6 +37,8 @@ export const it = {
   "signIn.wait": "Troppi tentativi non riusciti. Aspetta dieci minuti e riprova.",
   "signIn.unreachable": "Home Assistant non risponde. Riprova tra poco.",
   people: "Persone",
+  "people.hideText": "Chi nascondi si vede solo qui, nell'editor. Serve per esempio per gli account di sistema.",
+  "people.hidden": "Solo nell'editor",
   "person.near": "Vicino a: {name}",
   "person.unknown": "Posizione non nota",
   account: "Account",
@@ -314,6 +316,7 @@ export const it = {
 
   // search
   "find.title": "Cerca nella casa",
+  "find.close": "Chiudi la ricerca",
   "find.placeholder": "Stanza, luce o dispositivo",
   "find.none": "Niente con queste parole.",
   "find.spaces": "Stanze",
@@ -537,6 +540,7 @@ export const it = {
   "item.restoreOf": "Rimetti: {name}",
   "item.hide": "Nascondi",
   "item.show": "Mostra",
+  "item.hideOf": "Nascondi: {name}",
   "item.showOf": "Mostra: {name}",
   "item.hidden": "Nascosto: si vede solo qui, nell'editor.",
   "item.hiddenWith": "Nascosto insieme a ciò su cui si trova.",

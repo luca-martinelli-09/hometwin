@@ -2,14 +2,14 @@ import { t } from "./lib/language.ts";
 import type { Whereabouts } from "./lib/people.ts";
 import { Avatar } from "./ui/Avatar.tsx";
 
-const CHIP = "flex min-h-12 items-center gap-2.5 rounded-full bg-card py-1.5 pr-4 pl-1.5 text-left";
+const CHIP = "flex size-full min-h-12 items-center gap-2.5 rounded-full bg-card py-1.5 pr-4 pl-1.5 text-left";
 
 /** Who is at home, and where. */
 export function People({ all, onSpace }: { all: Whereabouts[]; onSpace: (space: string) => void }) {
   if (!all.length) return null;
   return (
     <section aria-label={t("people")} className="mb-5">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
         {all.map(({ person, space, text }) => {
           const content = (
             <>

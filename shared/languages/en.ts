@@ -34,6 +34,8 @@ export const en: Dictionary = {
   "signIn.wait": "Too many failed attempts. Wait ten minutes and try again.",
   "signIn.unreachable": "Home Assistant does not answer. Try again in a moment.",
   people: "People",
+  "people.hideText": "Those you hide are seen only here, in the editor: accounts of the system, for example.",
+  "people.hidden": "Only in the editor",
   "person.near": "Near: {name}",
   "person.unknown": "Location unknown",
   account: "Account",
@@ -302,6 +304,7 @@ export const en: Dictionary = {
 
   // search
   "find.title": "Search the house",
+  "find.close": "Close the search",
   "find.placeholder": "Room, light or device",
   "find.none": "Nothing with these words.",
   "find.spaces": "Rooms",
@@ -522,6 +525,7 @@ export const en: Dictionary = {
   "item.restoreOf": "Put back: {name}",
   "item.hide": "Hide",
   "item.show": "Show",
+  "item.hideOf": "Hide: {name}",
   "item.showOf": "Show: {name}",
   "item.hidden": "Hidden: only the editor shows it.",
   "item.hiddenWith": "Hidden together with what it stands on.",

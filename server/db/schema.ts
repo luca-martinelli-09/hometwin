@@ -286,6 +286,11 @@ export const account = sqliteTable("account", {
   /** The others may see in which room they are. */
   share: bool("share").notNull().default(false),
 });
+/** People of Home Assistant that only the editor shows: whoever is not here is shown. */
+export const hiddenPerson = sqliteTable("hidden_person", {
+  /** Their own id there, which stays the same when they are renamed. */
+  id: text("id").primaryKey(),
+});
 /** Trackers of Home Assistant that follow somebody, besides those of their person there. */
 export const accountDevice = sqliteTable(
   "account_device",

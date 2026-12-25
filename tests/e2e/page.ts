@@ -31,3 +31,6 @@ export async function open(page: Page, address: string, at?: string, current?: o
 export const showControls = (page: Page) =>
   page.getByRole("navigation", { name: "Viste" }).getByText("Comandi").click();
 export const panel = (page: Page) => page.getByRole("complementary");
+/** The search is in the panel itself: the box is always there, what it finds only while searching. */
+export const search = (page: Page) => panel(page).getByRole("searchbox", { name: "Cerca nella casa" });
+export const found = (page: Page) => panel(page).getByRole("region", { name: "Cerca nella casa" });

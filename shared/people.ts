@@ -4,6 +4,8 @@ export interface Person {
   id: string;
   name: string;
   me: boolean;
+  /** For the editor only, as an account of the system can be. */
+  hidden: boolean;
   /** null: nobody knows. */
   home: boolean | null;
   /** Where in the house: a room, or only the Wi-Fi access point the phone uses. */

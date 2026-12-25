@@ -3,6 +3,8 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { t } from "../lib/language.ts";
 import { Icon } from "./Icon.tsx";
 import { Button, IconButton } from "./material.ts";
+import type { OpenDialog } from "./openDialogs.ts";
+import { dialogLeft, openDialog } from "./openDialogs.ts";
 
 const SIZES = { normal: "w-[min(92vw,460px)]", large: "w-[min(96vw,1100px)]" };
 
@@ -24,18 +26,25 @@ export function Dialog({
   const dialog = useRef<HTMLDialogElement>(null),
     pressedOutside = useRef(false),
     id = useId();
-  useLayoutEffect(() => {
-    const d = dialog.current!;
-    d.showModal();
-    return () => d.close(); // only a dialog that closes gives the focus back
-  }, []);
   /** It closes only once it has gone out of sight: until then nothing can be pressed, here or behind. */
-  const leave = async () => {
+  const leave = async (atOnce = false) => {
     const d = dialog.current!;
     d.inert = true;
-    await Promise.allSettled(d.getAnimations().map((a) => a.finished));
+    dialogLeft(open.current);
+    if (!atOnce) await Promise.allSettled(d.getAnimations().map((a) => a.finished));
     d.close();
   };
+  const open = useRef<OpenDialog>({ leave: onClose ? leave : null });
+  useLayoutEffect(() => {
+    const d = dialog.current!,
+      mine = open.current;
+    d.showModal();
+    openDialog(mine);
+    return () => {
+      dialogLeft(mine);
+      d.close(); // only a dialog that closes gives the focus back
+    };
+  }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes it with Escape
     <dialog

@@ -104,6 +104,27 @@ test("people are on the house: a room, or near an access point only for those th
   await expect(bruno).toHaveURL(/#kitchen$/);
 });
 
+test("somebody who is only an account of the system is hidden in the editor, for everybody", async ({
+  browser,
+  baseURL,
+}) => {
+  const anna = await as(browser, "Anna", baseURL!),
+    bruno = await as(browser, "Bruno", baseURL!);
+  await Promise.all([ready(anna), ready(bruno)]);
+  await expect(people(bruno)).toHaveCount(3);
+  await panel(anna).getByRole("button", { name: "Modifica", exact: true }).click();
+  await panel(anna).getByRole("button", { name: "Nascondi: Carla" }).click();
+  await expect(people(anna).filter({ hasText: "Carla" })).toContainText("Solo nell'editor"); // still here, in the editor
+  await people(anna).first().scrollIntoViewIfNeeded();
+  await anna.screenshot({ path: "test-results/hide-people.png" });
+  await expect(people(bruno)).toHaveText([/Bruno/, /Anna Verdi/]);
+  await panel(anna).getByRole("button", { name: "Fine", exact: true }).click();
+  await expect(people(anna)).toHaveText([/Anna Verdi/, /Bruno/]);
+  await panel(anna).getByRole("button", { name: "Modifica", exact: true }).click();
+  await panel(anna).getByRole("button", { name: "Mostra: Carla" }).click();
+  await expect(people(bruno)).toHaveCount(3);
+});
+
 test("without being an administrator one commands, and changes nothing of the house", async ({ browser, baseURL }) => {
   const bruno = await as(browser, "Bruno", `${baseURL}/#kitchen`);
   await ready(bruno);
@@ -126,6 +147,14 @@ test("signing out closes the house on every open page of that browser", async ({
   await second.goto("/#kitchen");
   await ready(second);
   await showControls(first);
+  await expect(people(first).first()).toBeInViewport();
+  await first.waitForTimeout(400); // the panel has come in
+  await first.screenshot({ path: "test-results/people-phone.png" });
+  const widths = await people(first).evaluateAll((all) =>
+    all.map((li) => Math.round(li.firstElementChild!.getBoundingClientRect().width)),
+  );
+  expect(widths).toEqual([widths[0], widths[0], widths[0]]);
+  expect(widths[0]).toBeGreaterThan(150);
   await openAccount(first);
   await first.screenshot({ path: "test-results/account-phone.png" });
   const { scrollWidth, clientWidth } = await first

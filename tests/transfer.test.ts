@@ -177,7 +177,7 @@ test("a file from an older version of the app is brought up to date", async () =
   writeFileSync(file, await first.download());
   const d = new Database(file);
   d.exec(
-    "drop table session; drop table account_device; drop table account; alter table element drop column absent; alter table element drop column hidden; drop table change; drop table property; alter table element drop column drawn; drop table shortcut; drop table ha_link; alter table level drop column ha_floor_id; alter table space drop column ha_area_id; delete from __drizzle_migrations where created_at in (select created_at from __drizzle_migrations order by created_at desc limit 8)",
+    "drop table hidden_person; drop table session; drop table account_device; drop table account; alter table element drop column absent; alter table element drop column hidden; drop table change; drop table property; alter table element drop column drawn; drop table shortcut; drop table ha_link; alter table level drop column ha_floor_id; alter table space drop column ha_area_id; delete from __drizzle_migrations where created_at in (select created_at from __drizzle_migrations order by created_at desc limit 9)",
   );
   d.close();
   expect(await second.send(file)).toMatchObject({ status: 200, data: { whole: true } });

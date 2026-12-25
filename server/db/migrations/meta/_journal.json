@@ -71,6 +71,13 @@
       "when": 1798189025749,
       "tag": "0009_absent",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798212668166,
+      "tag": "0010_hidden_people",
+      "breakpoints": true
     }
   ]
 }

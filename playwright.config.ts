@@ -39,7 +39,7 @@ export default defineConfig({
     launchOptions: { args: GRAPHICS },
   },
   projects: [
-    { name: "home", testMatch: "home.spec.ts", fullyParallel: true, use: { baseURL: HOME } },
+    { name: "home", testMatch: ["home.spec.ts", "back.spec.ts"], fullyParallel: true, use: { baseURL: HOME } },
     // every test changes the house, each in its own rooms
     { name: "editor", testMatch: "editor.spec.ts", fullyParallel: true, use: { baseURL: CHANGED } },
     // it starts empty and its tests follow one another, as a person would do the first time

@@ -104,6 +104,20 @@
     @slot;
   }
 }
+/* on the whole .screen: the panel hides the house */
+@utility panel-alone {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  & > :is(.stage, aside) {
+    grid-area: 1 / 1;
+  }
+  & > aside {
+    z-index: 2;
+    background: var(--md-sys-color-surface);
+  }
+  & > .stage {
+    content-visibility: hidden;
+  }
+}
 /* Two columns wherever the screen is wider than tall: computers, tablets and phones lying down. */
 @custom-variant wide {
   @media (orientation: landscape) and (min-width: 600px) {
@@ -144,7 +158,8 @@
   view-transition-name: stage;
 }
 /* The house and the panel. data-show says what is wanted: "both", only the "house", or the "panel",
-   which hides the house only where there is no room for both. --bottom: what the floating bar and the phone itself cover. */
+   which hides the house only where there is no room for both; the "search" does it wherever the keyboard of the
+   device would cover what is found. --bottom: what the floating bar and the phone itself cover. */
 .screen {
   --bottom: env(safe-area-inset-bottom);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
@@ -156,8 +171,16 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 /* what scrolls into view does not stop under the floating bar */
-.screen > aside {
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(20px + var(--bottom));
   scroll-padding-block: 12px calc(12px + var(--bottom));
+  scrollbar-width: thin;
+}
+.screen > aside {
   view-transition-name: panel;
 }
 .screen[data-show="house"] > aside {
@@ -178,25 +201,18 @@
     margin-right: 12px;
     border-radius: 28px;
   }
+  .scroller {
+    padding-inline: 20px;
+  }
 }
 @media (width < 600px) {
-  .screen:not([data-show="both"]) {
+  .screen:is([data-show="house"], [data-show="panel"]) {
     --bottom: calc(84px + env(safe-area-inset-bottom));
   }
   .screen[data-show="panel"] {
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    @apply panel-alone;
   }
-  .screen[data-show="panel"] > :is(.stage, aside) {
-    grid-area: 1 / 1;
-  }
-  .screen[data-show="panel"] > aside {
-    z-index: 2;
-    background: var(--md-sys-color-surface);
-  }
-  .screen[data-show="panel"] > .stage {
-    content-visibility: hidden;
-  }
-  .screen:not([data-show="both"]) > .tabs {
+  .screen:is([data-show="house"], [data-show="panel"]) > .tabs {
     display: block;
     position: fixed;
     inset: auto 0 calc(16px + env(safe-area-inset-bottom));
@@ -208,6 +224,12 @@
     box-shadow: var(--shadow-raised);
     --m3e-nav-bar-container-color: var(--card);
     --m3e-nav-item-label-text-font-size: 15px;
+  }
+}
+
+@media (width < 600px), (orientation: portrait) {
+  .screen[data-show="search"] {
+    @apply panel-alone;
   }
 }
 
@@ -270,6 +292,17 @@
 /* The library's fields, as round as ours. */
 m3e-form-field {
   --m3e-outlined-form-field-container-shape: 14px;
+}
+/* the box above the panel */
+.search {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 52px;
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--md-sys-color-on-surface);
+  font-size: 16px;
+  text-overflow: ellipsis;
 }
 .field {
   width: 100%;

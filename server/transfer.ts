@@ -26,7 +26,7 @@ import { RequestError } from "./reply.ts";
 const PARTS = ["house.json", ...[0, 1, 2, 3].flatMap((n) => [`level-${n}.json`, `level-${n}.bin.gz`])];
 const NOT_OURS = "error.importNotOurs";
 /** They belong to who uses this app, not to the house: in no export, and an import leaves them alone. */
-const PERSONAL = ["session", "account", "account_device"];
+const PERSONAL = ["session", "account", "account_device", "hidden_person"];
 // the real ones: 37 MB and 29 MB; a tiny file can be written to become huge once read
 const LARGEST_PART = 100_000_000,
   LARGEST_MODEL = 500_000_000;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, panel, prepare, ready, showControls } from "./page.ts";
+import { found, open, panel, prepare, ready, search, showControls } from "./page.ts";
 
 test("from a level into a room, a lamp on and dimmed, still there after a reload", async ({ page }) => {
   const errors = await open(page, "/#3");
@@ -159,25 +159,27 @@ test("theme and language are remembered by the browser", async ({ page }) => {
 
 test("the search finds rooms, lamps and, in the editor, every object", async ({ page }) => {
   await open(page, "/#0");
-  const dialog = page.getByRole("dialog", { name: "Cerca nella casa" }),
-    box = dialog.getByRole("searchbox");
+  const box = search(page);
   await page.keyboard.press("/");
+  await expect(box).toBeFocused();
   await box.fill("cucina");
   await page.screenshot({ path: "test-results/search.png" });
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#kitchen$/);
-  await panel(page).getByRole("button", { name: "Cerca nella casa" }).click();
+  await expect(found(page)).toBeHidden();
+  await expect(box).toHaveValue("");
+  await box.click();
   await box.fill("frigorifero");
-  await expect(dialog.getByText("Niente con queste parole.")).toBeVisible(); // nothing is linked in this house
+  await expect(found(page).getByText("Niente con queste parole.")).toBeVisible(); // nothing is linked in this house
   await page.keyboard.press("Escape"); // empties the box
   await expect(box).toHaveValue("");
   await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await expect(found(page)).toBeHidden();
   await expect(page).toHaveURL(/#kitchen$/); // only the search was closed
   await panel(page).getByRole("button", { name: "Modifica", exact: true }).click();
   await page.keyboard.press("Control+k");
   await box.fill("termostato");
-  await dialog.getByRole("button", { name: "Termostato" }).first().click();
+  await found(page).getByRole("button", { name: "Termostato" }).first().click();
   await expect(page).toHaveURL(/#living-room$/);
   await expect(panel(page).getByRole("listitem").filter({ hasText: "Termostato" }).first()).toBeInViewport();
 });
@@ -257,7 +259,7 @@ test("the panel can be put away, and comes back when it is needed", async ({ pag
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
   await page.keyboard.press("/");
-  await page.getByRole("dialog").getByRole("searchbox").fill("lampada sopra il tavolo");
+  await search(page).fill("lampada sopra il tavolo");
   await page.keyboard.press("Enter");
   await expect(
     panel(page).getByRole("listitem").filter({ hasText: "Lampada sopra il tavolo" }).first(),

@@ -61,13 +61,14 @@ const isAccessPoint = (db: Awaited<ReturnType<typeof setup>>["db"], value = "Rip
 
 test("everybody sees who is at home, as in Home Assistant, whoever is looking comes first", async () => {
   const { people } = await setup();
-  const unsaid = { near: null, devices: null };
+  const unsaid = { near: null, devices: null, hidden: false };
   expect(people.seenBy(as("bruno"))).toEqual([
     {
       id: "person.bruno",
       name: "Bruno",
       me: true,
       home: false, // and not in which other place
+      hidden: false,
       near: null,
       devices: [{ entity: "device_tracker.bruno_phone", name: "device_tracker.bruno_phone", added: false }],
     },
@@ -165,11 +166,40 @@ test("a new phone takes the name of the old one: each stays with its person", as
   expect([theirs("anna"), theirs("bruno")]).toEqual([["device_tracker.old_phone"], [WIFI]]);
 });
 
+test("who is hidden is seen only by who can change it, and by themselves", async () => {
+  const { fake, home, people, seen } = await setup(),
+    ids = (viewer: { user: string; admin: boolean } | null) => people.seenBy(viewer).map((p) => [p.name, p.hidden]);
+  people.setHidden("person.carla", true);
+  people.setHidden("person.carla", true);
+  expect(ids(as("bruno"))).toEqual([
+    ["Bruno", false],
+    ["Anna", false],
+  ]);
+  expect(ids(as("anna", true))).toContainEqual(["Carla", true]);
+  expect(ids(null)).toContainEqual(["Carla", true]); // nobody has to sign in: everybody can change everything
+  people.setHidden("person.bruno", true);
+  expect(seen("bruno", "bruno")).toMatchObject({ me: true, hidden: true });
+  expect(seen("bruno", "anna")).toBeUndefined();
+  people.setHidden("person.carla", false);
+  expect(ids(as("anna"))).toContainEqual(["Carla", false]);
+
+  // renamed in Home Assistant, where the person keeps their own id
+  fake.set("person.carla", "unknown", { friendly_name: "Carla", id: "carla", device_trackers: [] });
+  await vi.waitFor(() => expect(home.state("person.carla")?.attributes.id).toBe("carla"));
+  people.setHidden("person.carla", true);
+  fake.rename("person.carla", "person.system");
+  await vi.waitFor(() => expect(home.entities().some((e) => e.id === "person.system")).toBe(true));
+  expect(ids(as("anna"))).toEqual([["Anna", false]]);
+  expect(() => people.setHidden("person.nobody", true)).toThrow("error.entityGone");
+  expect(() => people.setHidden(PHONE, true)).toThrow("error.entityGone");
+});
+
 test("while Home Assistant is away, that is what is said", async () => {
   const { fake, home, people } = await setup();
   await fake.close();
   await vi.waitFor(() => expect(home.connection).not.toBe("online"));
   expect(() => people.addDevice("person.anna", WIFI)).toThrow("error.homeOffline");
+  expect(() => people.setHidden("person.anna", true)).toThrow("error.homeOffline");
 });
 
 test("a phone belongs to one person only, and only administrators see whose it is", async () => {

@@ -3,7 +3,7 @@ import type { EntityMatch } from "../../shared/devices.ts";
 import { SHEET } from "../../shared/edits.ts";
 import type { Person, PersonDevice } from "../../shared/people.ts";
 import type { Db } from "../db/database.ts";
-import { account, accountDevice, element, property } from "../db/schema.ts";
+import { account, accountDevice, element, hiddenPerson, property } from "../db/schema.ts";
 import { RequestError } from "../reply.ts";
 import type { Entity, HomeAssistant } from "./client.ts";
 import type { EntityState } from "./deviceState.ts";
@@ -26,6 +26,8 @@ const areaOf = (e: EntityState | undefined) =>
 /** A person, before deciding who may see what. */
 interface Found {
   id: string;
+  /** What does not change with the name of the entity. */
+  key: string;
   name: string;
   user: string | null;
   /** As everybody sees them in Home Assistant. */
@@ -118,6 +120,7 @@ export function createPeople(db: Db, home: HomeAssistant, links: HaLinks) {
           point = points.map((name) => name && accessPoint(name)).find(Boolean);
         return {
           id: e.id,
+          key: text(state.attributes.id) ?? e.id,
           name: e.name,
           user,
           told,
@@ -141,20 +144,29 @@ export function createPeople(db: Db, home: HomeAssistant, links: HaLinks) {
     );
   /** Without an account, nobody is oneself. What the app adds to Home Assistant is for the others only when it is shared. */
   function seenBy(viewer: Looking): Person[] {
-    const shared = sharing();
+    const shared = sharing(),
+      hidden = new Set(
+        db
+          .select()
+          .from(hiddenPerson)
+          .all()
+          .map((p) => p.id),
+      );
     return find()
-      .map(({ id, name, user, told, home: isIn, near, devices }): Person => {
+      .map(({ id, key, name, user, told, home: isIn, near, devices }): Person => {
         const me = user !== null && user === viewer?.user,
           open = me || (viewer !== null && user !== null && shared.has(user));
         return {
           id,
           name,
           me,
+          hidden: hidden.has(key),
           home: open ? isIn : told,
           near: open ? near : null,
           devices: user !== null && (me || viewer?.admin) ? devices : null,
         };
       })
+      .filter((p) => !p.hidden || p.me || !viewer || viewer.admin)
       .sort((a, b) => Number(b.me) - Number(a.me) || a.name.localeCompare(b.name, "it"));
   }
 
@@ -227,6 +239,14 @@ export function createPeople(db: Db, home: HomeAssistant, links: HaLinks) {
           ),
         )
         .run();
+      changed();
+    },
+    setHidden(person: string, hidden: boolean) {
+      if (home.connection !== "online") throw new RequestError("error.homeOffline");
+      const id = find().find((p) => p.id === person)?.key;
+      if (!id) throw new RequestError("error.entityGone");
+      if (hidden) db.insert(hiddenPerson).values({ id }).onConflictDoNothing().run();
+      else db.delete(hiddenPerson).where(eq(hiddenPerson.id, id)).run();
       changed();
     },
     setShare(user: string, share: boolean) {

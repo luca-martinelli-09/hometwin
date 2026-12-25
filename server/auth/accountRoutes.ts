@@ -30,6 +30,13 @@ export function accountRoutes(app: FastifyInstance, people: People, needsLogin: 
     const { q } = z.object({ q: z.string().max(100).default("") }).parse(request.query);
     return ok(people.search(q));
   });
+  app.put("/api/people/:person", async (request) => {
+    const { person, hidden } = z
+      .object({ person: id, hidden: z.boolean() })
+      .parse({ ...(request.params as object), ...(request.body as object) });
+    people.setHidden(person, hidden);
+    return ok(null);
+  });
   app.post("/api/people/:person/devices", async (request) => {
     const { person, entity } = device.parse({ ...(request.params as object), ...(request.body as object) });
     people.addDevice(person, entity);

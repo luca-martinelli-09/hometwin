@@ -26,7 +26,7 @@ export function PanelHeader({
     heading = useRef<HTMLHeadingElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the place changes
   useEffect(() => {
-    heading.current!.closest("aside")!.scrollTop = 0;
+    heading.current!.closest(".scroller")!.scrollTop = 0;
     if (document.activeElement === document.body) heading.current!.focus({ preventScroll: true }); // the button that was pressed is gone
   }, [place]);
   return (
