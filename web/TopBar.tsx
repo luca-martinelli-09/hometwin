@@ -31,7 +31,7 @@ export function TopBar({ text, onText, onEnter, onClose, children }: Props) {
         >
           {searching ? (
             <IconButton
-              className="absolute! left-0"
+              className="absolute! top-1 left-1"
               title={t("find.close")}
               aria-label={t("find.close")}
               onClick={onClose}

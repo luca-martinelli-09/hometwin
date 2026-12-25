@@ -157,6 +157,17 @@ test("theme and language are remembered by the browser", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
+test("the arrow that closes the search is in the middle of its round end", async ({ page }) => {
+  await open(page, "/#3");
+  await page.keyboard.press("/");
+  const box = (await search(page).boundingBox())!,
+    arrow = (await panel(page).getByRole("button", { name: "Chiudi la ricerca" }).boundingBox())!,
+    left = arrow.x - box.x;
+  expect(left).toBeGreaterThan(0);
+  expect(arrow.y - box.y).toBeCloseTo(left, 0);
+  expect(box.y + box.height - arrow.y - arrow.height).toBeCloseTo(left, 0);
+});
+
 test("the keyboard goes in and out of the search without losing its place", async ({ page, browser }) => {
   await open(page, "/#3");
   const box = search(page),
