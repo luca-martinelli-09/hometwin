@@ -32,8 +32,8 @@ export const LED_COLORS: Record<string, MessageKey> = {
 const STORAGE_KEY = "casa-lights";
 const EMPTY: LightState = { on: [], settings: {} };
 
-/** What the browser remembers. Damaged data and lamps that no longer exist are dropped. */
-export function parseLightState(text: string | null, lights: Light[]): LightState {
+/** What the browser remembers. Damaged data and what is no longer in the house are dropped. */
+export function parseLightState(text: string | null, lights: { id: string }[]): LightState {
   let raw: { on?: unknown; settings?: unknown } | null;
   try {
     raw = JSON.parse(text ?? "null");
@@ -63,7 +63,7 @@ export function parseLightState(text: string | null, lights: Light[]): LightStat
     settings: Object.fromEntries(settings),
   };
 }
-export function loadLightState(lights: Light[]): LightState {
+export function loadLightState(lights: { id: string }[]): LightState {
   try {
     return parseLightState(localStorage.getItem(STORAGE_KEY), lights);
   } catch {

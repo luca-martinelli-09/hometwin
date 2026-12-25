@@ -190,6 +190,10 @@ test("who is hidden is seen only by who can change it, and by themselves", async
   fake.rename("person.carla", "person.system");
   await vi.waitFor(() => expect(home.entities().some((e) => e.id === "person.system")).toBe(true));
   expect(ids(as("anna"))).toEqual([["Anna", false]]);
+  // Home Assistant starts again and at first only remembers that there was somebody
+  fake.set("person.system", "unavailable", { friendly_name: "System", restored: true });
+  await vi.waitFor(() => expect(home.state("person.system")?.attributes.restored).toBe(true));
+  expect(people.seenBy(as("anna", true)).map((p) => p.name)).not.toContain("System");
   expect(() => people.setHidden("person.nobody", true)).toThrow("error.entityGone");
   expect(() => people.setHidden(PHONE, true)).toThrow("error.entityGone");
 });

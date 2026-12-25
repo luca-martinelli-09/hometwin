@@ -47,6 +47,7 @@ export const it = {
   "account.user": "Puoi guardare la casa e comandarla. Per modificarla serve un amministratore di Home Assistant.",
   "account.share": "Mostra agli altri in che stanza sono",
   "account.shareText": "Se sei in casa o fuori lo vedono comunque, come in Home Assistant.",
+  "account.hiddenText": "Ora gli altri non ti vedono: un amministratore ti ha nascosto.",
   "account.devices": "Telefoni",
   "account.devicesText":
     "Dicono dove sono le persone. Per la zona serve il nome del telefono nella rete Wi-Fi, per la stanza il suo «Bermuda Tracker».",
@@ -160,6 +161,8 @@ export const it = {
   "device.date": "{date}",
   "device.on": "Acceso",
   "device.off": "Spento",
+  "fire.on": "Fuoco acceso, solo nel disegno",
+  "fire.off": "Fuoco spento",
   "lamp.on": "Accesa",
   "lamp.off": "Spenta",
   "player.idle": "Acceso, fermo",

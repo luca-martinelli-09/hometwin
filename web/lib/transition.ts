@@ -20,6 +20,16 @@ export function smoothly(change: () => void) {
   void finished.finally(() => running--);
 }
 
+/** What the browser has already shown, as Safari does under the finger: nothing comes in again. */
+export function atOnce(change: () => void) {
+  running++;
+  try {
+    flushSync(change);
+  } finally {
+    running--;
+  }
+}
+
 /** Something else inside a part that stays where it is: it comes in, and can be used at once. */
 export function useArrival(key: string) {
   const part = useRef<HTMLDivElement>(null),

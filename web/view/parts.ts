@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Arrangement } from "../../shared/edits.ts";
+import { createEffects } from "./effects.ts";
 import type { LevelMesh } from "./levelMesh.ts";
 import { uniforms } from "./materials.ts";
 import type { Motion } from "./pieces.ts";
@@ -22,6 +23,7 @@ function cutHeight(x: number, z: number) {
 export function createParts(mesh: LevelMesh, isHere: (space: string | null) => boolean) {
   const pieces = createPieces(mesh),
     plates = createPlates(mesh),
+    effects = createEffects(mesh, pieces.follow),
     { scale, center, pieces: ranges } = mesh.file,
     owners = Object.entries(ranges)
       .flatMap(([id, list]) => list.map(([start, count]) => ({ id, start, end: start + count })))
@@ -78,13 +80,20 @@ export function createParts(mesh: LevelMesh, isHere: (space: string | null) => b
         through,
       );
       seeThrough(hidden);
+      effects.arrange(new Set([...away, ...hidden]));
       plates.arrange(
         drawn.filter((p) => isHere(p.space)),
         through,
       );
     },
     setClock: pieces.setClock,
-    light: plates.light,
+    light() {
+      plates.light();
+      effects.light();
+    },
+    turnOn: effects.turnOn,
+    glow: effects.glow,
+    isBurning: effects.isBurning,
     /** The object that one sees along that line; null for a wall, or nothing. */
     elementAt(ray: THREE.Ray) {
       const { origin: o, direction: d } = ray,
@@ -104,7 +113,8 @@ export function createParts(mesh: LevelMesh, isHere: (space: string | null) => b
       const lamp = mesh.lamps.get(id);
       return lamp && !gone.has(id) ? pieces.follow(id, lamp.point) : null;
     },
-    /** Middle of an element, from the box around its vertices. */
+    hasEffect: (id: string) => effects.middleOf(id) !== null,
+    /** Middle of an element, from the box around its vertices; over what is seen when it is on, if there is something. */
     elementPoint(id: string): Point | null {
       const plate = plates.pointOf(id);
       if (plate || gone.has(id) || !ranges[id]) return plate;
@@ -116,9 +126,14 @@ export function createParts(mesh: LevelMesh, isHere: (space: string | null) => b
           low[axis] = Math.min(low[axis]!, mesh.positions[i]!);
           high[axis] = Math.max(high[axis]!, mesh.positions[i]!);
         }
+      const seen = effects.middleOf(id);
+      if (seen) return [seen[0], (high[1]! / 32767) * scale + center[1]!, seen[2]];
       return [0, 1, 2].map((a) => ((low[a]! + high[a]!) / 2 / 32767) * scale + center[a]!) as Point;
     },
-    dispose: plates.dispose,
+    dispose() {
+      plates.dispose();
+      effects.dispose();
+    },
   };
 }
 export type LevelParts = ReturnType<typeof createParts>;

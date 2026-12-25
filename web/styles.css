@@ -206,7 +206,7 @@
   }
 }
 @media (width < 600px) {
-  .screen:is([data-show="house"], [data-show="panel"]) {
+  .screen:is([data-show="house"], [data-show="panel"], [data-show="search"]) {
     --bottom: calc(84px + env(safe-area-inset-bottom));
   }
   .screen[data-show="panel"] {
@@ -227,9 +227,21 @@
   }
 }
 
-@media (width < 600px), (orientation: portrait) {
+@media (width < 600px) {
   .screen[data-show="search"] {
     @apply panel-alone;
+  }
+}
+/* over the house, which stays as big as it was and as it was turned */
+@media (width >= 600px) and (orientation: portrait) {
+  .screen[data-show="search"] > .stage {
+    grid-area: 1 / 1;
+    content-visibility: hidden;
+  }
+  .screen[data-show="search"] > aside {
+    grid-area: 1 / 1 / -1 / -1;
+    z-index: 2;
+    background: var(--md-sys-color-surface);
   }
 }
 
@@ -303,6 +315,10 @@ m3e-form-field {
   color: var(--md-sys-color-on-surface);
   font-size: 16px;
   text-overflow: ellipsis;
+}
+.search::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 1;
 }
 .field {
   width: 100%;

@@ -44,6 +44,7 @@ export const en: Dictionary = {
   "account.user": "You can look at the house and control it. Changing it takes a Home Assistant administrator.",
   "account.share": "Show the others which room I am in",
   "account.shareText": "Whether you are home or away they can see anyway, as in Home Assistant.",
+  "account.hiddenText": "The others do not see you now: an administrator has hidden you.",
   "account.devices": "Phones",
   "account.devicesText":
     "They tell where people are. The area needs the name of the phone on the Wi-Fi network, the room its “Bermuda Tracker”.",
@@ -152,6 +153,8 @@ export const en: Dictionary = {
   "device.date": "{date}",
   "device.on": "On",
   "device.off": "Off",
+  "fire.on": "Fire burning, only in the drawing",
+  "fire.off": "No fire",
   "lamp.on": "On",
   "lamp.off": "Off",
   "player.idle": "On, idle",

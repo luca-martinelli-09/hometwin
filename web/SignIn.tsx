@@ -21,7 +21,13 @@ export function takeTrouble() {
 
 export function SignIn({ trouble }: { trouble: string | null }) {
   const [problem, setProblem] = useState(() => trouble ?? takeNotice()),
-    [leaving, setLeaving] = useState(false);
+    [leaving, setLeaving] = useState(false),
+    [place] = useState(location.hash);
+  // the steps made in the house lead nowhere from here: going back leaves the app
+  useEffect(() => {
+    const steps = history.state?.trail?.length ?? 1;
+    if (steps > 1) history.go(1 - steps);
+  }, []);
   // back from the page of Home Assistant: the browser shows this one as it was left
   useEffect(() => {
     const back = () => setLeaving(false);
@@ -32,7 +38,7 @@ export function SignIn({ trouble }: { trouble: string | null }) {
     setProblem(null);
     setLeaving(true);
     try {
-      const { url } = await request<{ url: string }>("POST", "/api/login", { place: location.hash });
+      const { url } = await request<{ url: string }>("POST", "/api/login", { place });
       location.assign(url);
     } catch (error) {
       setProblem((error as Error).message);

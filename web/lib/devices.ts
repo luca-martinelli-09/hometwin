@@ -1,5 +1,5 @@
 import type { House, Linkable } from "../../shared/api.ts";
-import type { Action, Device, Target } from "../../shared/devices.ts";
+import type { Action, Connection, Device, Target } from "../../shared/devices.ts";
 import { opensHouse, targetKey } from "../../shared/devices.ts";
 import type { IconName } from "../ui/Icon.tsx";
 import { iconOf, iconOfEntity } from "./icons.ts";
@@ -59,6 +59,40 @@ export function withStrips(parts: Part[], devices: Record<string, Pick<Device, "
     // without a first device the socket may still have its sensors
     return mine.some((p) => !p.target.plugged) ? mine : [part, ...mine];
   });
+}
+
+/** A stove or a fireplace: nobody commands it from afar, so it can be lit in the drawing, like a lamp that is not linked. */
+export const isFire = ({ ifcClass, ifcType }: Pick<Linkable, "ifcClass" | "ifcType">) =>
+  `${ifcClass} ${ifcType}` === "IfcSpaceHeater NOTDEFINED";
+/** Adds the fires that no device commands, with what a sensor linked to them says. lit: those one has turned on here. */
+export function withFires(
+  devices: Record<string, Device>,
+  fires: Linkable[],
+  lit: readonly string[],
+  connection: Connection | null,
+): Record<string, Device> {
+  if (connection === null) return devices; // perhaps it is linked: nobody knows yet
+  const drawn = fires
+    .filter((f) => !devices[f.id]?.control)
+    .map(({ id }): [string, Device] => {
+      const on = lit.includes(id);
+      return [
+        id,
+        {
+          control: {
+            available: true,
+            on,
+            text: { key: on ? "fire.on" : "fire.off" },
+            controls: [{ kind: "power", value: on }],
+            confirm: [],
+            camera: false,
+            measures: [],
+          },
+          readings: devices[id]?.readings ?? [],
+        },
+      ];
+    });
+  return drawn.length ? { ...devices, ...Object.fromEntries(drawn) } : devices;
 }
 
 /** The server refuses these without a confirmation: the page asks first. */

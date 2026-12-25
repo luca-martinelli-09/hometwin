@@ -157,6 +157,75 @@ test("theme and language are remembered by the browser", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
+test("the keyboard goes in and out of the search without losing its place", async ({ page, browser }) => {
+  await open(page, "/#3");
+  const box = search(page),
+    heading = panel(page).getByRole("heading", { level: 1 }),
+    list = found(page);
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press("/");
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+    await expect(heading).toBeFocused();
+  }
+  await page.keyboard.press("/");
+  await list.evaluate((e) => e.scrollTo(0, 2_000));
+  await page.keyboard.type("lu");
+  expect(await list.evaluate((e) => e.scrollTop)).toBe(0); // the best ones are at the top
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(box).toBeFocused();
+  await panel(page).getByRole("button", { name: "Chiudi la ricerca" }).press("Enter");
+  await expect(heading).toBeFocused();
+  await page.getByRole("button", { name: "Nascondi i comandi" }).click();
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Mostra i comandi" })).toBeFocused();
+
+  const tablet = await browser.newPage({
+    viewport: { width: 820, height: 1180 },
+    locale: "it-IT",
+    baseURL: test.info().project.use.baseURL!,
+  });
+  await open(tablet, "/#3");
+  const size = () => tablet.locator(".stage").evaluate((e) => [e.clientWidth, e.clientHeight]),
+    before = await size();
+  await tablet.keyboard.press("/");
+  await expect(found(tablet)).toBeVisible();
+  expect(await size()).toEqual(before);
+  await expect(tablet.locator("#clock")).toBeHidden();
+  await tablet.close();
+});
+
+test("the fire is lit by hand, burns, and is still there the next time", async ({ page }) => {
+  const errors = await open(page, "/#basement-hallway", "2026-12-24T21:00:00Z"),
+    stove = panel(page).getByRole("button", { name: "Stufa a legna" }),
+    says = (text: string) => expect(panel(page).getByText(text)).toBeVisible(),
+    moves = async () => {
+      const [a, b] = [await page.locator(".stage").screenshot(), await page.locator(".stage").screenshot()];
+      return !a.equals(b);
+    };
+  await says("Fuoco spento");
+  await stove.click();
+  await says("Fuoco acceso, solo nel disegno");
+  await expect.poll(moves).toBe(true);
+  await page.screenshot({ path: "test-results/stove.png" });
+  await page.reload();
+  await ready(page);
+  await says("Fuoco acceso");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(moves).toBe(false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await stove.click();
+  await says("Fuoco spento");
+  expect(errors).toEqual([]);
+});
+
 test("the search finds rooms, lamps and, in the editor, every object", async ({ page }) => {
   await open(page, "/#0");
   const box = search(page);

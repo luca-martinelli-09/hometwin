@@ -34,7 +34,9 @@ export function AccountDialog({ self, onClose }: { self: Self; onClose: () => vo
           <label className="flex items-center gap-4 rounded-2xl bg-surface px-4 py-3">
             <span className="flex-1">
               {t("account.share")}
-              <span className="block text-sm text-muted">{t("account.shareText")}</span>
+              <span className="block text-sm text-muted">
+                {t(me.hidden ? "account.hiddenText" : "account.shareText")}
+              </span>
             </span>
             <Switch
               checked={account.share}
@@ -51,7 +53,7 @@ export function AccountDialog({ self, onClose }: { self: Self; onClose: () => vo
             </p>
             <ul className="grid gap-2">
               {self.people
-                .filter((p) => p.devices && (p.me || !p.hidden))
+                .filter((p) => p.devices && (p.me || !p.hidden || p.devices.some((d) => d.added))) // to take them away again
                 .map((p) => (
                   <li key={p.id} className="grid gap-1 rounded-2xl bg-surface px-4 py-3">
                     <div className="flex min-h-10 items-center gap-3">

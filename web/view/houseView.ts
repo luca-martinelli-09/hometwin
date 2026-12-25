@@ -56,6 +56,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** An object is seen from this many times its size, but not from closer than this many metres. */
 const AROUND = 5,
   NEAREST = 5;
+/** Pictures per second while a fire burns: enough for the flames, and a phone stays cool. */
+const FLAMES = 20;
 
 export function createHouseView(area: HTMLElement, house: House, options: Options) {
   const { onFrame, onRest, onSpaceClick, onElementClick } = options;
@@ -100,6 +102,8 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     lights: ReadonlyMap<string, LampLight> = new Map(),
     air: Air | null = null,
     arrangement = house.arrangement,
+    /** The objects that are on. */
+    active: ReadonlySet<string> = new Set(),
     /** What answers to a touch, in the place that is shown. */
     touchable: (id: string) => boolean = () => false,
     disposed = false;
@@ -110,6 +114,7 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
       mesh = loadLevel(house.modelVersion, level).then((m) => {
         const parts = createParts(m, (space) => (space ? spaces.get(space)?.level : 0) === level);
         parts.arrange(arrangement);
+        parts.turnOn(active);
         if (air) parts.setClock(air.minutes);
         scene.add(m.group);
         ready.set(level, parts);
@@ -389,10 +394,25 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     }
     camera.updateMatrixWorld();
     cutWalls();
-    renderer.render(scene, camera);
+    paint(t);
     onFrame();
     if (moving) requestFrame();
     else onRest();
+  }
+  let flames = 0;
+  function paint(t: number) {
+    uniforms.uTime.value = t / 1000;
+    shown!.parts.glow(still.matches ? null : t / 1000);
+    renderer.render(scene, camera);
+    if (shown!.parts.isBurning() && !still.matches && !flames) flames = requestAnimationFrame(flicker);
+  }
+  /** A fire moves by itself: only the picture is made again, and only while there is a fire in it. */
+  function flicker(t: number) {
+    flames = 0;
+    if (disposed || !shown || !area.clientWidth) return;
+    // the frame that is coming, or the last one, is enough
+    if (waiting || t - uniforms.uTime.value * 1000 < 1000 / FLAMES - 4) flames = requestAnimationFrame(flicker);
+    else paint(t);
   }
   canvas.addEventListener("webglcontextrestored", () => {
     renderer.shadowMap.needsUpdate = true;
@@ -492,6 +512,13 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     requestFrame();
   }
 
+  /** These are on: a screen lights up, a fire burns. */
+  function turnOn(elements: ReadonlySet<string>) {
+    active = elements;
+    for (const parts of ready.values()) parts.turnOn(elements);
+    requestFrame();
+  }
+
   function dispose() {
     disposed = true;
     resize.disconnect();
@@ -528,8 +555,10 @@ export function createHouseView(area: HTMLElement, house: House, options: Option
     load,
     isReady: (level: number) => ready.has(level),
     elementPoint: (id: string) => shown?.parts.elementPoint(id) ?? null,
+    hasEffect: (id: string) => shown?.parts.hasEffect(id) ?? false,
     lampPoint: (id: string) => shown?.parts.lampPoint(id) ?? null,
     arrange,
+    turnOn,
     setTouchable(next: (id: string) => boolean) {
       touchable = next;
     },

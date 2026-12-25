@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Found } from "./lib/finder.ts";
 import { search } from "./lib/finder.ts";
 import { t } from "./lib/language.ts";
@@ -33,9 +33,14 @@ export function Results({
   onPick: (found: Found) => void;
   className: string;
 }) {
-  const groups = groupsOf(all, text);
+  const groups = groupsOf(all, text),
+    list = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with other words the best ones are at the top again
+  useLayoutEffect(() => {
+    list.current!.parentElement!.scrollTop = 0;
+  }, [text]);
   return (
-    <div className="grid content-start gap-4">
+    <div ref={list} className="grid content-start gap-4">
       {!groups.length && <p role="status">{t("find.none")}</p>}
       {groups.map(({ name, items }) => (
         <section key={name}>

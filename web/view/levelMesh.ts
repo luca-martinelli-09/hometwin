@@ -14,6 +14,14 @@ interface Hand {
   pivot: [number, number, number];
   axis: [number, number, number];
 }
+/** What an object shows while it is on. */
+export interface Effect {
+  element: string;
+  kind: "screen" | "fire";
+  /** A box: its bottom left corner at the back for who looks at it, then where its width, its depth and its height end. */
+  corners: [corner: Corner, right: Corner, out: Corner, up: Corner];
+}
+type Corner = [x: number, y: number, z: number];
 /** model/level-N.json, written by generator/export_package.py. */
 export interface LevelFile {
   vertices: number;
@@ -31,6 +39,8 @@ export interface LevelFile {
   pieces: Record<string, Ranges>;
   /** Not in the houses made before the clocks told the time. */
   hands?: Hand[];
+  /** Not in the houses made before the fires burned. */
+  effects?: Effect[];
   lights: Record<
     string,
     { start: number; weights: Column; max: number; point: [number, number, number]; bulb: Column }

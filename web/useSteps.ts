@@ -8,11 +8,14 @@ import { closeDialogs, countDialogs, watchDialogs } from "./ui/openDialogs.ts";
 type Shown = Omit<View, "dialogs">;
 /** As many as Chrome keeps for a page; each one carries all those before it. */
 const LONGEST = 50;
+const LOST = 1_000; // ms after which a step that was asked for is no longer there
 interface Options {
   /** Shows the page as it was. isShown: the browser has already moved it there, as Safari does under the finger. */
   restore: (to: Shown, isShown: boolean) => void;
   /** What the address says, when it was written by hand. */
   placeNow: () => Place;
+  /** What one would see now going back to that step: a room may be gone, the phone may have been turned. */
+  asNow: (step: Shown) => Shown;
 }
 
 /**
@@ -24,21 +27,31 @@ export function useSteps(shown: Shown, options: Options) {
     latest = useRef({ view, options }),
     trail = useRef<View[]>([]),
     /** Going back takes a moment: until it is done nothing else is written. */
-    moving = useRef(false);
+    moving = useRef(0);
   latest.current = { view, options };
 
   const write = (how: "pushState" | "replaceState", steps: View[], address?: string) => {
     trail.current = steps.slice(-LONGEST);
     history[how]({ trail: trail.current }, "", address);
   };
+  const arrived = () => {
+    clearTimeout(moving.current);
+    moving.current = 0;
+  };
   const go = (steps: number) => {
-    moving.current = true;
+    moving.current = window.setTimeout(() => {
+      arrived();
+      write("replaceState", [latest.current.view], placeHash(latest.current.view.place));
+    }, LOST);
     history.go(steps);
   };
   const settle = () => {
     if (moving.current) return;
-    const { view } = latest.current,
-      move = moveTo(trail.current, view),
+    const { view, options } = latest.current,
+      move = moveTo(
+        trail.current.map((step) => ({ ...step, ...options.asNow(step) })),
+        view,
+      ),
       hash = placeHash(view.place),
       // an address without a place opens the one chosen in the settings, and stays so until one goes elsewhere
       address = hash === placeHash(trail.current.at(-1)!.place) ? undefined : hash;
@@ -54,11 +67,12 @@ export function useSteps(shown: Shown, options: Options) {
       if (state?.trail) trail.current = state.trail;
       else write("replaceState", [...trail.current, { ...view, place: options.placeNow(), item: null }]);
       if (moving.current) {
-        moving.current = false;
+        arrived();
         return settle();
       }
       (document.activeElement as HTMLElement | null)?.blur(); // a field is saved when it is left
-      const to = trail.current.at(-1)!;
+      const last = trail.current.at(-1)!,
+        to = { ...last, ...options.asNow(last) };
       if (!closeDialogs(to.dialogs, isShown)) return go(1);
       if (!sameView({ ...to, dialogs: 0 }, { ...view, dialogs: 0 })) options.restore(to, isShown);
       else if (view.dialogs <= to.dialogs) settle(); // forward, to a dialog that is not opened again

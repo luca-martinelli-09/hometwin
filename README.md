@@ -89,6 +89,7 @@ Tieni privato il repository: nei documenti e nelle prove ci sono i nomi delle st
 
 - **Accessi rapidi** (in cima ai comandi, **Aggiungi** o **Modifica**): scegli stanze, luci, dispositivi e scene di Home Assistant, con nome, icona e forma tuoi. Sono uguali su ogni schermo.
 - **Ora e meteo**: tocca l'orologio per vedere la casa in un altro momento, stagione o meteo. Cambia solo il disegno, mai i dispositivi.
+- **Stufa e camino**: toccali per accendere il fuoco nel disegno. Se li colleghi a un dispositivo di Home Assistant seguono quello. Un PC collegato alla sua presa accende anche lo schermo.
   Il meteo vero arriva da Home Assistant, se ha un'entità `weather`; se manca o non risponde per due minuti, da Open-Meteo (con coordinate arrotondate a circa 10 km). La neve a terra la dice sempre Open-Meteo, perché Home Assistant non la conosce.
 - **Orologi**: quelli appesi in cucina e in taverna segnano l'ora mostrata dall'app, quella vera o quella scelta.
 - **Ricerca**: la casella in alto, sempre in vista; i risultati compaiono lì sotto. Da tastiera, `/` oppure Ctrl+K.

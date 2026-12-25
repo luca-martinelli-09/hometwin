@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Color } from "three";
 import type { House } from "../shared/api.ts";
 import type { Action, Target } from "../shared/devices.ts";
-import { targetKey } from "../shared/devices.ts";
+import { elementOf, targetKey } from "../shared/devices.ts";
 import type { Self } from "../shared/people.ts";
 import type { Scene, Shortcut } from "../shared/shortcuts.ts";
 import { shortcutKey } from "../shared/shortcuts.ts";
@@ -17,7 +17,7 @@ import { ItemCard } from "./ItemCard.tsx";
 import { LampRow } from "./LampRow.tsx";
 import { ApiError, request } from "./lib/api.ts";
 import type { Part } from "./lib/devices.ts";
-import { devicesAt, iconOf, needsAsking, partsOf, question, withStrips } from "./lib/devices.ts";
+import { devicesAt, iconOf, isFire, needsAsking, partsOf, question, withFires, withStrips } from "./lib/devices.ts";
 import type { Found } from "./lib/finder.ts";
 import { findable } from "./lib/finder.ts";
 import { indoorAt, indoorOf } from "./lib/indoor.ts";
@@ -41,7 +41,7 @@ import { whereIs } from "./lib/people.ts";
 import { prefer, preference } from "./lib/preferences.ts";
 import { hasPower, readyShortcuts } from "./lib/shortcuts.ts";
 import { chosenTheme, showTheme } from "./lib/theme.ts";
-import { smoothly, useArrival } from "./lib/transition.ts";
+import { atOnce, smoothly, useArrival } from "./lib/transition.ts";
 import { People } from "./People.tsx";
 import { ReadingDialog } from "./ReadingDialog.tsx";
 import type { Selected } from "./Row.tsx";
@@ -69,6 +69,8 @@ const WHITE = new Color(1, 1, 1),
 const TOAST = 7_000;
 const READING = 90; // for each letter: the list of what a new model takes away can be long
 
+/** Whatever is being written in is left. */
+const letGo = () => (document.activeElement as HTMLElement | null)?.blur();
 const targetOf = ({ target }: Found): Target => (target.kind === "element" ? target : { element: "", module: null });
 
 /** What the address says, or else what was chosen in the settings. */
@@ -84,7 +86,7 @@ interface Props {
 }
 export function Home({ house: whole, onHouse, self, onSelf }: Props) {
   const [place, setPlace] = useState(() => placeNow(whole)),
-    [state, setState] = useState(() => loadLightState(whole.lights)),
+    [state, setState] = useState(() => loadLightState([...whole.lights, ...whole.devices.filter(isFire)])),
     canEdit = self.account?.admin !== false,
     [wantsEditing, setEditing] = useState(false),
     editing = canEdit && wantsEditing,
@@ -185,11 +187,17 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     smoothly(() => setSkyOpen(false));
     document.getElementById("clock")?.focus({ preventScroll: true });
   }, []);
-  /** With a finger or by choosing: the keyboard of the phone goes away too. */
-  const stopSearching = () => {
-    (document.activeElement as HTMLElement | null)?.blur();
+  /** The keyboard of the phone goes away too. */
+  const stopSearching = useCallback(() => {
+    letGo();
     setSought(null);
-  };
+  }, []);
+  // before a card opens: it gives the focus back to where it was
+  useLayoutEffect(() => {
+    if (searching || document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>("aside h1")?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) document.getElementById("panel-button")?.focus();
+  }, [searching]);
   useSteps(
     {
       place,
@@ -201,17 +209,23 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     },
     {
       placeNow: () => placeNow(whole),
+      asNow: (step) => ({
+        ...step,
+        place: parsePlace(placeHash(step.place), whole),
+        panel: step.panel && isPhone(),
+      }),
       restore: (to, isShown) => {
         const change = () => {
-          go(parsePlace(placeHash(to.place), whole)); // the room may no longer be there
-          select(to.item);
+          if (placeHash(to.place) !== placeHash(place)) go(to.place); // otherwise the list and the house stay as they are
+          if (editing || to.editing) select(to.item);
           setSought(to.finding ? "" : null);
           setSkyOpen(to.sky);
           setEditing(to.editing);
           if (isPhone()) keepPanel(to.panel);
         };
         const isMoving = to.sky !== skyOpen || to.editing !== editing || (isPhone() && to.panel !== panelOpen);
-        if (isMoving && !isShown) smoothly(change);
+        if (isShown) atOnce(change);
+        else if (isMoving) smoothly(change);
         else change();
       },
     },
@@ -223,22 +237,31 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
       if ((e.key === "/" && !writing) || (e.key === "k" && (e.ctrlKey || e.metaKey))) {
         e.preventDefault();
         setSought((s) => s ?? "");
+        document.querySelector<HTMLElement>(".search")!.focus(); // it may be on something that was found
       } else if (e.key !== "Escape") return;
-      else if (searching) setSought(sought ? "" : null);
+      else if (sought) setSought("");
+      else if (searching) stopSearching();
       else if (skyOpen) closeSky();
       else if (editing && selected) select(null);
       else if (place.space) go({ level: place.level, space: null });
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [place, go, select, skyOpen, closeSky, editing, selected, searching, sought]);
+  }, [place, go, select, skyOpen, closeSky, editing, selected, searching, sought, stopSearching]);
 
   const people = useSame(self.people.filter((p) => !p.hidden).map((p) => whereIs(p, whole))), // the router may be hidden: its room is not
     goToRoom = (space: string) => go({ level: house.spaces.find((s) => s.id === space)!.level, space });
+  const fires = useMemo(() => house.devices.filter(isFire), [house]),
+    devices = useMemo(
+      () => withFires(live.devices, fires, state.on, live.connection),
+      [live.devices, fires, state.on, live.connection],
+    ),
+    turnedOn = useSame(Object.entries(devices).flatMap(([key, d]) => (d.control?.on ? [elementOf(key)] : []))),
+    active = useMemo(() => new Set(turnedOn), [turnedOn]);
   const names = useMemo(() => new Map(house.lights.map((l) => [l.id, numberedName(l, house.lights)])), [house]),
     lamps = useMemo(
-      () => house.lights.map((l) => lampOf(l, names.get(l.id)!, state, live.connection, live.devices[l.id])),
-      [house, names, state, live.connection, live.devices],
+      () => house.lights.map((l) => lampOf(l, names.get(l.id)!, state, live.connection, devices[l.id])),
+      [house, names, state, live.connection, devices],
     ),
     lampById = useMemo(() => new Map(lamps.map((l) => [l.light.id, l])), [lamps]),
     on = useMemo(() => lamps.filter((l) => l.on).map((l) => l.light.id), [lamps]);
@@ -246,7 +269,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     everything = useMemo(() => findable(house, parts), [house, parts]),
     // a power strip is one socket in the editor, and each of its devices elsewhere
     strips = useSame(
-      Object.fromEntries(Object.entries(live.devices).flatMap(([key, { own }]) => (own ? [[key, { own }]] : []))),
+      Object.fromEntries(Object.entries(devices).flatMap(([key, { own }]) => (own ? [[key, { own }]] : []))),
     ),
     ownParts = useMemo(() => withStrips(parts, strips), [parts, strips]),
     used = useMemo(() => findable(house, ownParts), [house, ownParts]),
@@ -263,7 +286,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
       (s) => s.kind !== "element" || editing || !whole.arrangement.hidden.includes(s.element),
     ),
     // outside the editor, what is not linked has nothing to show
-    linked = used.filter((f) => f.kind !== "device" || live.devices[targetKey(targetOf(f))]),
+    linked = used.filter((f) => f.kind !== "device" || devices[targetKey(targetOf(f))]),
     sheets = useMemo(() => new Map(house.sheets.map((s) => [s.id, s])), [house]),
     // the objects that are not in the lists above: in the editor all of them, otherwise those with a card
     objects = findableItems(
@@ -280,7 +303,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     ),
     lampsHere = here.lights.map((l) => lampById.get(l.id)!),
     close = lampsHere.filter((l) => place.space || l.light.space === null), // the ones to show one by one
-    partsHere = withStrips(here.parts, strips).filter((p) => live.devices[targetKey(p.target)]),
+    partsHere = withStrips(here.parts, strips).filter((p) => devices[targetKey(p.target)]),
     lampParts = close.map(
       ({ light, name }): Part => ({ target: { element: light.id, module: null }, name, icon: "lamp" }),
     );
@@ -299,7 +322,9 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     // a new map means a new light on the whole house: not for every watt of a socket
     lampLights = useMemo(() => new Map(lit), [lit]);
 
-  const drawn = ({ element, module }: Target) => module === null && lampById.get(element)?.real === false;
+  const drawn = ({ element, module }: Target) =>
+    module === null &&
+    (lampById.get(element)?.real === false || (fires.some((f) => f.id === element) && !live.devices[element]?.control));
   const hand: Hand = {
     draft: (t, action) => {
       if (!drawn(t)) return void live.draft([t], action);
@@ -319,7 +344,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     send: (t, action) => {
       beforeDrag.current = null;
       if (drawn(t)) setState((s) => simulate(s, t.element, action));
-      else if (needsAsking(live.devices[targetKey(t)], action)) setAsking({ target: t, action });
+      else if (needsAsking(devices[targetKey(t)], action)) setAsking({ target: t, action });
       else void live.send([t], action);
     },
     watch: setWatching,
@@ -329,8 +354,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     const chosen = ids.map((id) => lampById.get(id)!),
       // one wired to something that asks first, such as a gate, is turned on only by its own button
       real = chosen.filter(
-        (l) =>
-          l.real && l.available && l.on !== value && !needsAsking(live.devices[l.light.id], { kind: "power", value }),
+        (l) => l.real && l.available && l.on !== value && !needsAsking(devices[l.light.id], { kind: "power", value }),
       );
     setState((s) =>
       turn(
@@ -375,14 +399,14 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
       id,
       label: numberedName(house.devices.find((d) => d.id === id)!, house.devices),
       icon: parts[0]!.socket ? "strip" : parts[0]!.icon,
-      on: parts.some((p) => live.devices[targetKey(p.target)]?.control?.on === true),
+      on: parts.some((p) => devices[targetKey(p.target)]?.control?.on === true),
       lamp: false,
     })),
   ]);
   /** What one touch can do: a lamp or a device turns, a camera shows its video. False when there is nothing. */
   const touch = (target: Target) => {
     const lamp = lampById.get(target.element),
-      control = live.devices[targetKey(target)]?.control;
+      control = devices[targetKey(target)]?.control;
     if (lamp ? lamp.available : hasPower(control))
       hand.send(target, { kind: "power", value: !(lamp ? lamp.on : control?.on === true) });
     else if (control?.camera && control.available) hand.watch(target);
@@ -433,7 +457,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
     /** What an object does now, for its card. */
     rowsOf = (id: string) => {
       const lamp = lampById.get(id),
-        linkedHere = ownParts.filter((p) => p.target.element === id && live.devices[targetKey(p.target)]);
+        linkedHere = ownParts.filter((p) => p.target.element === id && devices[targetKey(p.target)]);
       if (!lamp && !linkedHere.length) return null;
       return (
         <ul className="grid gap-2">
@@ -442,7 +466,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
             <DeviceRow
               key={targetKey(p.target)}
               part={p}
-              device={live.devices[targetKey(p.target)]!}
+              device={devices[targetKey(p.target)]!}
               selected={null}
               hand={hand}
             />
@@ -450,12 +474,12 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
         </ul>
       );
     };
-  const charted = Object.values(live.devices)
+  const charted = Object.values(devices)
     .flatMap((d) => d.readings)
     .find((r) => r.id === charting);
   /** undefined: it has just been unlinked or renamed somewhere else. */
   const partName = (target: Target) => known.get(shortcutKey({ kind: "element", ...target }))?.name;
-  const askedName = asking && live.devices[targetKey(asking.target)]?.control ? partName(asking.target) : undefined;
+  const askedName = asking && devices[targetKey(asking.target)]?.control ? partName(asking.target) : undefined;
   if (asking && askedName === undefined) setAsking(null);
   // the same for the card of what has just been hidden or taken away
   if (card && ![...house.devices, ...house.sheets].some((d) => d.id === card)) setCard(null);
@@ -465,7 +489,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
           askedName,
           asking.action,
           house.devices.find((d) => d.id === asking.target.element),
-          live.devices[targetKey(asking.target)]?.control?.on,
+          devices[targetKey(asking.target)]?.control?.on,
         )
       : null;
 
@@ -483,6 +507,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
         house={whole} // the light of a lamp that is shown again must find its windows
         place={place}
         lampLights={lampLights}
+        active={active}
         sky={sky}
         things={editor.item ? NO_THINGS : things} // they would be in the way of the finger that drags it
         selected={selected?.id ?? null}
@@ -496,7 +521,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
         isTouchable={isTouchable}
         onElement={editing ? select : setCard}
         onFloor={onFloor}
-        indoor={indoorAt(indoorOf(house, live.devices), house, place)}
+        indoor={indoorAt(indoorOf(house, devices), house, place)}
         onIndoor={({ space, element }) =>
           show({ level: house.spaces.find((s) => s.id === space)?.level ?? 0, space }, element)
         }
@@ -602,7 +627,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
                   lamps={lampsHere}
                   on={on}
                   parts={partsHere}
-                  devices={live.devices}
+                  devices={devices}
                   notice={live.notice}
                   selected={selected}
                   hand={hand}
@@ -611,7 +636,7 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
                 >
                   <People all={people} onSpace={goToRoom} />
                   <Shortcuts
-                    all={readyShortcuts(shortcuts, known, lampById, live.devices)}
+                    all={readyShortcuts(shortcuts, known, lampById, devices)}
                     known={live.connection !== null}
                     onUse={onShortcut}
                     onEdit={canEdit ? () => setDialog("shortcuts") : null}
@@ -621,7 +646,8 @@ export function Home({ house: whole, onHouse, self, onSelf }: Props) {
             </div>
           </div>
           {searching && (
-            <section aria-label={t("find.title")} className="scroller bg-surface">
+            // the keyboard of the phone covers half of it: it leaves as soon as the list is dragged
+            <section aria-label={t("find.title")} className="scroller bg-surface" onTouchMove={letGo}>
               <Results all={findableNow} text={sought} onPick={onFound} className="bg-card" />
             </section>
           )}

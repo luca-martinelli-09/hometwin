@@ -36,11 +36,15 @@ interface Marker {
   point: readonly number[];
   /** null for the name of a room. */
   thing: Thing | null;
+  /** The point is the top of an object where something is seen: the marker stays over it. */
+  above?: boolean;
 }
 interface Props {
   house: House;
   place: Place;
   lampLights: ReadonlyMap<string, LampLight>;
+  /** The objects that are on. */
+  active: ReadonlySet<string>;
   sky: ReturnType<typeof useAir>;
   things: Thing[];
   selected: string | null;
@@ -74,7 +78,7 @@ const SHOWN_INDOOR = 3; // more would cover the house: the others are in their r
 type Status = "loading" | "ready" | "offline" | "unsupported";
 
 export function Stage(props: Props) {
-  const { house, place, lampLights, sky, things, selected, hasLightOn, people, onPlace, onThing } = props,
+  const { house, place, lampLights, active, sky, things, selected, hasLightOn, people, onPlace, onThing } = props,
     { arrangement, outline, grip, isTouchable, onElement, onFloor } = props,
     { indoor, onIndoor, skyOpen, onSky, panelOpen, onPanel } = props;
   const area = useRef<HTMLElement>(null),
@@ -92,6 +96,9 @@ export function Stage(props: Props) {
     view?.arrange(arrangement);
     setArranged(arrangement);
   }, [view, arrangement]);
+  useEffect(() => {
+    view?.turnOn(active);
+  }, [view, active]);
   // lamps and devices when inside a room or outside, room names on a whole level
   // biome-ignore lint/correctness/useExhaustiveDependencies: what is moved takes its marker along
   const markers = useMemo<Marker[]>(() => {
@@ -110,7 +117,7 @@ export function Stage(props: Props) {
       );
     return things.flatMap((thing) => {
       const point = view.lampPoint(thing.id) ?? view.elementPoint(thing.id);
-      return point ? [{ id: thing.id, label: thing.label, point, thing }] : [];
+      return point ? [{ id: thing.id, label: thing.label, point, thing, above: view.hasEffect(thing.id) }] : [];
     });
   }, [view, shown, place, house, things, people, arranged]);
   const buttons = useRef(new Map<string, HTMLButtonElement>()),
@@ -132,11 +139,12 @@ export function Stage(props: Props) {
       const taken: [number, number, number][] = [],
         p = picker.current!,
         pickerRight = p.offsetLeft + p.offsetWidth;
-      for (const { id, point, thing } of latest.current.markers) {
+      for (const { id, point, thing, above } of latest.current.markers) {
         const b = buttons.current.get(id),
           at = made.project(point);
         if (!b) continue;
         let visible = !!at;
+        if (at && above) at[1] -= b.offsetHeight / 2 + 4;
         // the clock and the temperatures would cover it and take its taps; what is out of the picture stays out
         const { offsetLeft, offsetWidth, offsetTop, offsetHeight } = clock.current!,
           edge = offsetLeft + offsetWidth;
@@ -398,6 +406,7 @@ export function Stage(props: Props) {
         </IconButton>
         {panelOpen !== null && (
           <IconButton
+            id="panel-button"
             className="rounded-full bg-card shadow-raised max-[600px]:hidden"
             title={t(panelOpen ? "panel.hide" : "panel.show")}
             aria-label={t(panelOpen ? "panel.hide" : "panel.show")}

@@ -102,7 +102,8 @@ export function createPeople(db: Db, home: HomeAssistant, links: HaLinks) {
       device = new Map(all.map((e) => [e.id, e.deviceId])),
       watching = new Set<string>();
     const found = all
-      .filter((e) => domainOf(e.id) === "person")
+      // one that Home Assistant only remembers has lost its own id, by which it was hidden
+      .filter((e) => domainOf(e.id) === "person" && !home.state(e.id)?.attributes.restored)
       .map((e): Found => {
         const state = home.state(e.id)!,
           user = text(state.attributes.user_id),

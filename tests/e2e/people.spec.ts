@@ -163,6 +163,8 @@ test("signing out closes the house on every open page of that browser", async ({
   expect(scrollWidth).toBe(clientWidth);
   await first.getByRole("button", { name: "Esci" }).click();
   await expect(first.getByRole("heading", { name: "Entra in casa" })).toBeVisible();
+  // going back leaves the app, instead of passing again through every place seen before
+  await expect.poll(() => first.evaluate(() => history.state?.trail?.length ?? 1)).toBe(1);
   await second.bringToFront();
   await expect(second.getByRole("heading", { name: "Entra in casa" })).toBeVisible({ timeout: 15_000 });
 });
