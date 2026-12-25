@@ -61,7 +61,7 @@ In cima ai comandi ci sono le persone di Home Assistant: in casa o fuori e, quan
 
 ## Spostarla su un server
 
-La cartella pronta e le istruzioni sono in `../casa-server`: compose sulla rete `cloudflared`, programma, impostazioni e dati. Restano indietro gli accessi (si rientra una volta) e le scelte di ogni browser: tema, lingua, stanza di partenza.
+La cartella pronta e le istruzioni sono in `../casa-server`: compose sulla rete `cloudflared`, impostazioni e dati; il programma è l'immagine pubblicata da GitHub. Restano indietro gli accessi (si rientra una volta) e le scelte di ogni browser: tema, lingua, stanza di partenza.
 
 Davanti all'app puoi tenere anche Cloudflare Access: si passa prima da lì, poi da Home Assistant. Quando scade, l'app riporta alla sua pagina e avvisa se un comando non è partito.
 
