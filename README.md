@@ -12,6 +12,8 @@ docker compose up -d --build
 
 Poi apri http://127.0.0.1:8080. La prima volta l'app è vuota: premi **Importa** e scegli `model/model.house`, oppure una copia esportata.
 
+L'app si chiama HomeTwin: per un altro nome, nel browser e sotto l'icona del telefono, scrivilo in `APP_NAME` nel file `.env`. Se l'app è già installata, il telefono può metterci qualche giorno a cambiarlo: per averlo subito reinstallala.
+
 La porta risponde solo dal computer su cui gira: da fuori si passa da Cloudflare, che mette l'https. Collegata a Home Assistant, l'app chiede a tutti di accedere; prima di allora si apre solo da quel computer.
 
 L'immagine Docker e il repository contengono solo il programma. La pianta della casa sta nei file `.house`, in `model/` e in `generator/`, che su git non vanno: esistono solo su questo computer, quindi fanne una copia a parte. Su un altro computer copia `model.house` a mano, oppure usa una copia esportata. Serve anche per `npm run test:e2e`.

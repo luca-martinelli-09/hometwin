@@ -6,14 +6,15 @@ import { buildApp } from "../server/app.ts";
 import { load, smallHouse, tempDir, writeModel } from "./fixtures.ts";
 import { inItalian } from "./inItalian.ts";
 
-async function app() {
+async function app(name?: string) {
   const dataDir = tempDir(),
     webDir = tempDir();
   mkdirSync(join(webDir, "assets"));
   writeFileSync(join(webDir, "index.html"), "<title>Casa</title>");
+  writeFileSync(join(webDir, "manifest.webmanifest"), '{"name":"Casa","short_name":"Casa","id":"/"}');
   writeFileSync(join(webDir, "assets/app-1.js"), "1");
   const { db } = await load(dataDir, writeModel(tempDir(), smallHouse()));
-  return buildApp({ db, dataDir, webDir });
+  return buildApp({ db, dataDir, webDir, name });
 }
 const V = "0000000000000001";
 /** As the page asks: browsers write this header themselves. */
@@ -88,6 +89,23 @@ test("page, health and security headers", async () => {
     "nosniff",
   ]);
   expect((await a.inject("/api/health")).json()).toEqual({ success: true, data: null });
+});
+
+test("the app can have another name, in the browser and under its icon", async () => {
+  const a = await app("Da $& <Noi> & Co");
+  for (const url of ["/", "/index.html"]) {
+    const page = await a.inject(url);
+    expect(page.body).toBe("<title>Da $&amp; &lt;Noi> &amp; Co</title>");
+    expect(page.headers).toMatchObject({ "cache-control": "no-cache", "content-type": "text/html; charset=utf-8" });
+  }
+  const manifest = await a.inject("/manifest.webmanifest");
+  expect(manifest.json()).toEqual({ name: "Da $& <Noi> & Co", short_name: "Da $& <Noi> & Co", id: "/" });
+  expect(manifest.headers).toMatchObject({
+    "cache-control": "no-cache",
+    "content-type": expect.stringContaining("application/manifest+json"),
+  });
+  expect((await a.inject("/assets/app-1.js")).body).toBe("1");
+  expect((await (await app()).inject("/manifest.webmanifest")).json().name).toBe("Casa");
 });
 
 test("the house is only for its own page", async () => {

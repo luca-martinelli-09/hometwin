@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import fastifyStatic from "@fastify/static";
 import type { FastifyReply, FastifyServerOptions } from "fastify";
@@ -24,6 +23,7 @@ import { createPeople } from "./ha/people.ts";
 import { homeRoutes } from "./ha/routes.ts";
 import { videoRoutes } from "./ha/videoRoutes.ts";
 import { readHouse } from "./house.ts";
+import { pageRoutes } from "./pageRoutes.ts";
 import { fail, ok, RequestError } from "./reply.ts";
 import { shortcutRoutes } from "./shortcutRoutes.ts";
 import { createShortcuts } from "./shortcuts.ts";
@@ -33,6 +33,8 @@ export interface AppOptions {
   db: Db;
   dataDir: string;
   webDir: string;
+  /** What the app is called in the browser and under its icon; without it, as in web/. */
+  name?: string | undefined;
   home?: HomeAssistant;
   /** off: whoever reaches the app is let in, because somebody else keeps the door. Without it, only from this computer. */
   login?: (SessionOptions & { identity: Identity }) | "off";
@@ -54,7 +56,6 @@ function homeProblem({ reason, message, detail }: HomeError, { connection }: Hom
   if (connection === "refused") return fail("error.homeRefused");
   return fail("error.homeOffline");
 }
-const FOREVER = "public, max-age=31536000, immutable";
 /** The plan of the house stays in the browser that asked for it, never in a shared cache such as Cloudflare's. */
 const MODEL_CACHE = "private, max-age=31536000, immutable";
 const levelParams = z.object({
@@ -63,7 +64,7 @@ const levelParams = z.object({
   type: z.enum(["json", "bin"]),
 });
 
-export function buildApp({ db, dataDir, webDir, home = NO_HOME, login, logger = false }: AppOptions) {
+export function buildApp({ db, dataDir, webDir, name, home = NO_HOME, login, logger = false }: AppOptions) {
   const transfer = createTransfer(db, dataDir),
     links = createLinks(db, home),
     shortcuts = createShortcuts(db, home, links),
@@ -136,15 +137,6 @@ export function buildApp({ db, dataDir, webDir, home = NO_HOME, login, logger = 
       .sendFile(`${version}/level-${level}.bin.gz`, { cacheControl: false, contentType: false });
   });
 
-  if (existsSync(join(webDir, "index.html"))) {
-    app.register(fastifyStatic, {
-      root: webDir,
-      decorateReply: false,
-      cacheControl: false,
-      setHeaders: (reply, path) => {
-        reply.header("cache-control", path.includes("/assets/") ? FOREVER : "no-cache");
-      },
-    });
-  }
+  pageRoutes(app, webDir, name);
   return app;
 }

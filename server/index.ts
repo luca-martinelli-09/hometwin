@@ -19,6 +19,7 @@ const settings = z
     HOST: z.string().default("127.0.0.1"),
     PORT: z.coerce.number().int().min(1).max(65535).default(8080),
     DATA_DIR: z.string().default(resolve(root, "data")),
+    APP_NAME: optional,
     LOG_LEVEL: z.enum(["error", "warn", "info", "debug"]).default("info"),
     HA_URL: optional.pipe(z.url({ protocol: /^https?$/ }).optional()),
     HA_TOKEN: optional,
@@ -57,6 +58,7 @@ const app = buildApp({
   db,
   dataDir: env.DATA_DIR,
   webDir: resolve(root, "dist"),
+  name: env.APP_NAME,
   home,
   login:
     env.LOGIN === "off"
